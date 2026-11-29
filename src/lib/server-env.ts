@@ -39,5 +39,6 @@ export function resolveCieloMerchantId(
   organizationMerchantId: string | null,
 ): string | null {
   if (!serverEnv.CIELO_CLIENT_ID || !serverEnv.CIELO_ACCESS_TOKEN) return null;
+  if (!organizationMerchantId) return null;
   return serverEnv.CIELO_MERCHANT_ID ?? organizationMerchantId;
 }

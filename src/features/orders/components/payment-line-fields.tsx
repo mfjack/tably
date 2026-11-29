@@ -144,7 +144,7 @@ export function PaymentLineFields({
   }
 
   return (
-    <fieldset className="flex flex-col gap-3 rounded-lg border p-3">
+    <fieldset className="flex flex-col gap-3 rounded-xl bg-muted p-3 [&_[data-slot=input-group]]:bg-background [&_[data-slot=input]]:bg-background [&_[data-slot=select-trigger]]:bg-background">
       <div className="flex items-center justify-between gap-2">
         <legend className="font-medium text-sm">Pessoa {index + 1}</legend>
         <span className="flex items-center gap-1">

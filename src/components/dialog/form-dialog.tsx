@@ -47,6 +47,8 @@ type FormDialogProps = {
   size?: keyof typeof DIALOG_SIZE_CLASS_NAMES;
   isTitleHidden?: boolean;
   secondaryAction?: FormDialogSecondaryAction;
+  isSubmitHidden?: boolean;
+  isSecondaryHidden?: boolean;
   initialFocus?: DialogPopupProps["initialFocus"];
   children: ReactNode;
 };
@@ -62,6 +64,8 @@ export function FormDialog({
   size = "default",
   isTitleHidden = false,
   secondaryAction,
+  isSubmitHidden = false,
+  isSecondaryHidden = false,
   initialFocus,
   children,
 }: FormDialogProps) {
@@ -96,8 +100,13 @@ export function FormDialog({
 
           <div className="-m-1 min-h-0 overflow-y-auto p-1">{children}</div>
 
-          <DialogFooter className={DIALOG_FOOTER_CLASS_NAME}>
-            {secondaryAction ? (
+          <DialogFooter
+            className={cn(
+              DIALOG_FOOTER_CLASS_NAME,
+              (isSubmitHidden || isSecondaryHidden) && "grid-cols-1",
+            )}
+          >
+            {isSecondaryHidden ? null : secondaryAction ? (
               <Button
                 type="button"
                 variant="outline"
@@ -121,14 +130,16 @@ export function FormDialog({
                 Cancelar
               </DialogClose>
             )}
-            <Button
-              type="submit"
-              className={DIALOG_ACTION_BUTTON_CLASS_NAME}
-              disabled={isBusy}
-              isLoading={isSubmitting}
-            >
-              {submitLabel}
-            </Button>
+            {!isSubmitHidden && (
+              <Button
+                type="submit"
+                className={DIALOG_ACTION_BUTTON_CLASS_NAME}
+                disabled={isBusy}
+                isLoading={isSubmitting}
+              >
+                {submitLabel}
+              </Button>
+            )}
           </DialogFooter>
         </form>
 

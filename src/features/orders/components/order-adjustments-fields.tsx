@@ -59,10 +59,13 @@ export function OrderAdjustmentsFields({
   const discountType = discountTypeField.field.value;
   const isDiscountInvalid =
     hasDiscount && discountValue !== undefined && !totals.isDiscountValid;
+  const hasServiceFeeField = canChargeServiceFee && serviceFeePercent > 0;
+
+  if (!hasServiceFeeField && !isDiscountEnabled) return null;
 
   return (
     <div className="flex flex-col gap-4">
-      {canChargeServiceFee && serviceFeePercent > 0 && (
+      {hasServiceFeeField && (
         <SwitchField
           control={control}
           name="hasServiceFee"

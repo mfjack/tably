@@ -261,6 +261,9 @@ export function PaymentDialog({
   const paymentsError =
     form.formState.errors.payments?.root?.message ?? assignmentError;
   const singlePaymentMethod = payments?.[0]?.method;
+  const hasEveryPaymentMethod =
+    fields.length > 0 &&
+    fields.every((_, index) => Boolean(payments?.[index]?.method));
   const terminalMethod =
     checkoutSettings.isCardTerminalEnabled &&
     !isSplit &&
@@ -406,6 +409,8 @@ export function PaymentDialog({
         isSubmitting={isSubmitting}
         onSubmit={handleSubmit}
         secondaryAction={secondaryAction}
+        isSubmitHidden={!isPaidByReward && !hasEveryPaymentMethod}
+        isSecondaryHidden={isSplit}
       >
         <FieldGroup>
           {orderPicker}
@@ -413,6 +418,18 @@ export function PaymentDialog({
             summary={adjustedSummary}
             isItemListHidden={Boolean(orderPicker)}
           />
+          {!isSplit && !rewardOption && checkoutSettings.isSplitBillEnabled && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="-mt-3 self-end"
+              onClick={addPaymentLine}
+            >
+              <Split aria-hidden />
+              Dividir conta
+            </Button>
+          )}
           <OrderAdjustmentsFields
             control={adjustmentsForm.control}
             serviceFeePercent={serviceFeePercent}
@@ -524,17 +541,6 @@ export function PaymentDialog({
                 </p>
               )}
             </div>
-          )}
-          {!isSplit && !rewardOption && checkoutSettings.isSplitBillEnabled && (
-            <Button
-              type="button"
-              variant="outline"
-              className="h-11"
-              onClick={addPaymentLine}
-            >
-              <Split aria-hidden />
-              Dividir conta
-            </Button>
           )}
           {isSplit && peopleCount < MAX_PEOPLE && (
             <Button
