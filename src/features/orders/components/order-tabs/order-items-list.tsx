@@ -13,12 +13,14 @@ type OrderItemsListProps = {
   order: OrderDetails;
   removingItemId?: OrderItemId | null;
   onRemoveItem?: (item: OrderItem) => void;
+  isTotalHidden?: boolean;
 };
 
 export function OrderItemsList({
   order,
   removingItemId = null,
   onRemoveItem,
+  isTotalHidden = false,
 }: OrderItemsListProps) {
   return (
     <section aria-label="Itens da comanda" className="flex flex-col gap-3">
@@ -103,12 +105,14 @@ export function OrderItemsList({
         </ul>
       )}
 
-      <div className="flex items-baseline justify-between border-t pt-3">
-        <span className="font-bold text-base">Total</span>
-        <span className="font-bold text-lg tabular-nums">
-          {formatCurrency(order.total)}
-        </span>
-      </div>
+      {!isTotalHidden && (
+        <div className="flex items-baseline justify-between border-t pt-3">
+          <span className="font-bold text-base">Total</span>
+          <span className="font-bold text-lg tabular-nums">
+            {formatCurrency(order.total)}
+          </span>
+        </div>
+      )}
     </section>
   );
 }

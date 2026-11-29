@@ -35,6 +35,7 @@ type OrderTabsBoardProps = {
   ticketBusiness: OrderTicketBusiness;
   checkoutSettings: OrganizationCheckoutSettings;
   posHref?: string;
+  opensTabInPos?: boolean;
   onAddProducts: (tabTarget: OrderTabTarget) => void;
 };
 
@@ -43,6 +44,7 @@ export function OrderTabsBoard({
   ticketBusiness,
   checkoutSettings,
   posHref,
+  opensTabInPos,
   onAddProducts,
 }: OrderTabsBoardProps) {
   const [salesDate, setSalesDate] = useState("");
@@ -148,6 +150,7 @@ export function OrderTabsBoard({
               ticketBusiness={ticketBusiness}
               checkoutSettings={checkoutSettings}
               posHref={posHref}
+              opensTabInPos={opensTabInPos}
               onAddProducts={onAddProducts}
             />
           </TabsContent>

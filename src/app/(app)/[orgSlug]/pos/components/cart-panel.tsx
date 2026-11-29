@@ -8,11 +8,17 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import type { OrderTabTarget } from "@/features/orders/types";
+import type { OpenTabActions } from "@/features/orders/hooks/use-open-tab-actions";
+import type { OrderDetails, OrderTabTarget } from "@/features/orders/types";
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { CartLine } from "../hooks/use-pos-catalog";
 import { CartItemCard } from "./cart-item-card";
+import {
+  CartSection,
+  TabCartActions,
+  TabOrderItems,
+} from "./tab-cart-sections";
 import { TabModeBanner } from "./tab-mode-banner";
 
 const CART_PANEL_VARIANT_CLASS_NAMES = {
@@ -35,6 +41,9 @@ type CartPanelProps = {
   isAddingToTab: boolean;
   onAddToTab: (shouldPrint: boolean) => void;
   onExitTabMode: () => void;
+  tabOrder: OrderDetails | null;
+  tabActions: OpenTabActions;
+  canChangeTable: boolean;
 };
 
 export function CartPanel({
@@ -52,12 +61,28 @@ export function CartPanel({
   isAddingToTab,
   onAddToTab,
   onExitTabMode,
+  tabOrder,
+  tabActions,
+  canChangeTable,
 }: CartPanelProps) {
   const orderTotal = cartLines.reduce(
     (total, cartLine) => total + cartLine.total,
     0,
   );
   const isEmpty = cartLines.length === 0;
+  const total = orderTotal + (tabTarget ? (tabOrder?.total ?? 0) : 0);
+  const cartItems = (
+    <ul className="flex flex-col gap-2.5">
+      {cartLines.map((cartLine) => (
+        <CartItemCard
+          key={cartLine.key}
+          cartLine={cartLine}
+          onDecrement={onDecrement}
+          onEditNote={onEditItemNote}
+        />
+      ))}
+    </ul>
+  );
 
   return (
     <aside
@@ -76,7 +101,20 @@ export function CartPanel({
         />
       )}
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
-        {isEmpty ? (
+        {tabTarget ? (
+          <div className="flex flex-col gap-6">
+            <TabOrderItems order={tabOrder} actions={tabActions} />
+            <CartSection title="Novos itens">
+              {isEmpty ? (
+                <p className="rounded-xl border border-dashed px-4 py-5 text-center text-muted-foreground text-sm">
+                  Toque nos produtos para adicionar à comanda.
+                </p>
+              ) : (
+                cartItems
+              )}
+            </CartSection>
+          </div>
+        ) : isEmpty ? (
           <Empty className="h-full">
             <EmptyHeader>
               <EmptyMedia variant="icon">
@@ -89,16 +127,7 @@ export function CartPanel({
             </EmptyHeader>
           </Empty>
         ) : (
-          <ul className="flex flex-col gap-2.5">
-            {cartLines.map((cartLine) => (
-              <CartItemCard
-                key={cartLine.key}
-                cartLine={cartLine}
-                onDecrement={onDecrement}
-                onEditNote={onEditItemNote}
-              />
-            ))}
-          </ul>
+          cartItems
         )}
       </div>
 
@@ -106,11 +135,17 @@ export function CartPanel({
         <div className="flex items-baseline justify-between">
           <span className="font-semibold text-base">Total</span>
           <span className="font-bold text-lg tabular-nums tracking-[-0.01em]">
-            {formatCurrency(orderTotal)}
+            {formatCurrency(total)}
           </span>
         </div>
         <div className="flex flex-col gap-2.5">
-          {tabTarget ? (
+          {tabTarget && isEmpty ? (
+            <TabCartActions
+              order={tabOrder}
+              actions={tabActions}
+              canChangeTable={canChangeTable}
+            />
+          ) : tabTarget ? (
             <>
               <Button
                 type="button"

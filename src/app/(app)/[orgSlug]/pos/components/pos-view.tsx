@@ -7,7 +7,9 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useOpenCashSessionQuery } from "@/features/cash-register/hooks/use-open-cash-session-query";
 import { buildCategoryOrder } from "@/features/categories/category-order";
 import type { OrderSummaryData } from "@/features/orders/components/order-summary";
+import { OpenTabDialogs } from "@/features/orders/components/order-tabs/open-tab-dialogs";
 import { PaymentDialog } from "@/features/orders/components/payment-dialog";
+import { useOpenTabActions } from "@/features/orders/hooks/use-open-tab-actions";
 import { useOpenTabs } from "@/features/orders/hooks/use-open-tabs";
 import type { OrderTicketBusiness } from "@/features/orders/print-order-ticket";
 import { preloadThermalOrderTicket } from "@/features/orders/print-order-ticket";
@@ -24,6 +26,7 @@ import {
   useHydratedCartStore,
   useTabTarget,
 } from "@/features/pos/cart-store";
+import { useOfflineOrderQueue } from "@/features/pos/offline-order-queue";
 import { AddonPickerDialog } from "@/features/product-addons/components/addon-picker-dialog";
 import type { Product, ProductId } from "@/features/products/types";
 import { useIsOnline } from "@/hooks/use-is-online";
@@ -166,8 +169,6 @@ export function PosView({
     },
     onItemsAddedToTab: (cartTabId) => {
       if (cartTabId) finishCartTab(organizationId, cartTabId);
-      setTabTarget(organizationId, null);
-      setIsOrderTabsSheetOpen(true);
     },
   });
 
@@ -329,8 +330,30 @@ export function PosView({
 
   const canUseOrderTabs =
     canOpenOrderTabs && checkoutSettings.isOrderTabsEnabled;
-  const openTabsCount =
-    useOpenTabs(organizationId, canUseOrderTabs).openTabs?.length ?? 0;
+  const { openTabs } = useOpenTabs(organizationId, canUseOrderTabs);
+  const openTabsCount = openTabs?.length ?? 0;
+  const syncedOrderIds = useOfflineOrderQueue((state) => state.syncedOrderIds);
+  const tabOrderId = tabTarget
+    ? (syncedOrderIds[tabTarget.orderId] ?? tabTarget.orderId)
+    : null;
+  const tabOrder =
+    openTabs?.find(
+      (order) => order.id === tabOrderId || order.id === tabTarget?.orderId,
+    ) ?? null;
+  const exitTabMode = useCallback(
+    () => setTabTarget(organizationId, null),
+    [organizationId, setTabTarget],
+  );
+  const tabActions = useOpenTabActions({
+    organizationId,
+    ticketBusiness,
+    onTabClosed: exitTabMode,
+  });
+  const isTabMissing = Boolean(tabTarget && openTabs && !tabOrder);
+
+  useEffect(() => {
+    if (isTabMissing) exitTabMode();
+  }, [isTabMissing, exitTabMode]);
   const cartPanelProps = {
     header: cartTabsBar,
     cartLines: isCartHydrated ? cartLines : [],
@@ -348,7 +371,10 @@ export function PosView({
     tabTarget,
     isAddingToTab: checkout.isAddingToTab,
     onAddToTab: checkout.addToTab,
-    onExitTabMode: () => setTabTarget(organizationId, null),
+    onExitTabMode: exitTabMode,
+    tabOrder,
+    tabActions,
+    canChangeTable: checkoutSettings.isTableServiceEnabled,
   };
 
   return (
@@ -431,7 +457,7 @@ export function PosView({
       </div>
 
       {isCartVisible && <CartPanel variant="sidebar" {...cartPanelProps} />}
-      <MobileCartSheet hasOpenOrders={hasItemsInAnyTab} {...cartPanelProps} />
+      <MobileCartSheet hasOpenOrders={isCartVisible} {...cartPanelProps} />
 
       <OpenCashRegisterDialog
         organizationId={organizationId}
@@ -570,6 +596,12 @@ export function PosView({
         defaultCustomerName={activeCartTab?.name}
         onClose={checkout.startQuickPayment}
         onConfirm={checkout.createTab}
+      />
+      <OpenTabDialogs
+        organizationId={organizationId}
+        order={tabOrder}
+        checkoutSettings={checkoutSettings}
+        actions={tabActions}
       />
       {canUseOrderTabs && (
         <PosOrderTabsSheet

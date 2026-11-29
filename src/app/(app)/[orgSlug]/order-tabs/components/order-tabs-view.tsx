@@ -59,6 +59,7 @@ export function OrderTabsView({
           ticketBusiness={ticketBusiness}
           checkoutSettings={checkoutSettings}
           posHref={posHref}
+          opensTabInPos={canOpenPos}
           onAddProducts={addProducts}
         />
       </PageContent>

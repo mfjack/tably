@@ -16,9 +16,7 @@ export function TabModeBanner({
     <div className="flex items-center gap-3 border-b bg-primary/10 px-4 py-3 lg:px-6">
       <ClipboardList aria-hidden className="size-5 shrink-0 text-primary" />
       <p className="min-w-0 flex-1 text-sm">
-        <span className="block text-muted-foreground">
-          Adicionando à comanda de
-        </span>
+        <span className="block text-muted-foreground">Comanda de</span>
         <strong className="block truncate font-semibold">{customerName}</strong>
       </p>
       <Button

@@ -61,6 +61,7 @@ export function PosOrderTabsSheet({
             organizationId={organizationId}
             ticketBusiness={ticketBusiness}
             checkoutSettings={checkoutSettings}
+            opensTabInPos
             onAddProducts={onAddProducts}
           />
         </div>
