@@ -28,6 +28,7 @@ type OpenOrderTabsGridProps = {
   posHref?: string;
   emptyMessage?: string;
   onSelect: (orderId: OrderId) => void;
+  onRename?: (orderId: OrderId) => void;
 };
 
 export function OpenOrderTabsGrid({
@@ -37,6 +38,7 @@ export function OpenOrderTabsGrid({
   posHref,
   emptyMessage,
   onSelect,
+  onRename,
 }: OpenOrderTabsGridProps) {
   const now = useNow(CLOCK_REFRESH_IN_MS);
 
@@ -104,6 +106,7 @@ export function OpenOrderTabsGrid({
           order={order}
           now={now}
           onSelect={onSelect}
+          onRename={onRename}
         />
       ))}
     </div>

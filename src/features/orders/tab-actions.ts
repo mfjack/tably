@@ -39,6 +39,7 @@ import {
   type OrderItemInput,
   type OrderPaymentInput,
   type OrderRequestInput,
+  orderCustomerSchema,
   orderItemSchema,
   orderRequestSchema,
   payOrderPaymentsSchema,
@@ -442,6 +443,34 @@ export async function setOrderTable(
   if (error) {
     return actionFailure(
       getOrderErrorMessage(error, "Não foi possível trocar a mesa."),
+    );
+  }
+  return actionSuccess();
+}
+
+export async function renameOrderCustomer(
+  orderId: OrderId,
+  customerName: string,
+): Promise<ActionResult> {
+  if (!(await hasModuleAccessToRow("orders", orderId, "order_tabs"))) {
+    return actionFailure(MODULE_ACCESS_DENIED_MESSAGE);
+  }
+  const parsedName =
+    orderCustomerSchema.shape.customerName.safeParse(customerName);
+  if (!parsedName.success) return actionFailure("Informe o nome do cliente.");
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("rename_order_customer", {
+    p_order_id: orderId,
+    p_customer_name: parsedName.data,
+  });
+
+  if (error?.code === "TB002") {
+    return actionFailure("Já existe uma comanda aberta com esse nome.");
+  }
+  if (error) {
+    return actionFailure(
+      getOrderErrorMessage(error, "Não foi possível renomear a comanda."),
     );
   }
   return actionSuccess();

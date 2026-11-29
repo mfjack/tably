@@ -15,6 +15,7 @@ import { filterOrdersBySearch } from "../../order-search";
 import { OpenOrderTabDialog } from "./open-order-tab-dialog";
 import { OpenOrderTabsGrid } from "./open-order-tabs-grid";
 import { OpenTabDialogs } from "./open-tab-dialogs";
+import { RenameTabDialog } from "./rename-tab-dialog";
 
 type OpenOrderTabsPanelProps = {
   organizationId: OrganizationId;
@@ -38,6 +39,7 @@ export function OpenOrderTabsPanel({
   const normalizedSearch = normalizeText(searchTerm);
   const visibleTabs = openTabs && filterOrdersBySearch(openTabs, searchTerm);
   const [selectedOrderId, setSelectedOrderId] = useState<OrderId | null>(null);
+  const [renamingOrderId, setRenamingOrderId] = useState<OrderId | null>(null);
   const actions = useOpenTabActions({
     organizationId,
     ticketBusiness,
@@ -46,6 +48,8 @@ export function OpenOrderTabsPanel({
 
   const selectedOrder =
     openTabs?.find((order) => order.id === selectedOrderId) ?? null;
+  const renamingOrder =
+    openTabs?.find((order) => order.id === renamingOrderId) ?? null;
 
   const selectOpenTab = useCallback(
     (orderId: OrderId) => {
@@ -90,6 +94,7 @@ export function OpenOrderTabsPanel({
             normalizedSearch ? "Nenhuma comanda com esse nome." : undefined
           }
           onSelect={selectOpenTab}
+          onRename={setRenamingOrderId}
         />
       </div>
       <OpenOrderTabDialog
@@ -107,6 +112,12 @@ export function OpenOrderTabsPanel({
             ? () => actions.openDialog("table")
             : undefined
         }
+      />
+      <RenameTabDialog
+        organizationId={organizationId}
+        order={renamingOrder}
+        isOpen={renamingOrder !== null}
+        onClose={() => setRenamingOrderId(null)}
       />
       <OpenTabDialogs
         organizationId={organizationId}

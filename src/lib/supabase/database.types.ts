@@ -4390,6 +4390,10 @@ export type Database = {
         Args: { p_order_item_id: string; p_quantity?: number }
         Returns: number
       }
+      rename_order_customer: {
+        Args: { p_customer_name: string; p_order_id: string }
+        Returns: undefined
+      }
       reopen_order: {
         Args: { p_order_id: string; p_pin?: string }
         Returns: string
