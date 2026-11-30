@@ -24,6 +24,7 @@ import {
   SUBSCRIPTION_STATUS_LABELS,
 } from "@/features/subscriptions/subscription-labels";
 import {
+  getSubscriptionChargeAmount,
   getSubscriptionState,
   type Subscription,
 } from "@/features/subscriptions/subscription-state";
@@ -131,6 +132,10 @@ export function SubscriptionSettings({
           {SUBSCRIPTION_PLANS.map((plan) => {
             const details = PLAN_DETAILS[plan];
             const isCurrent = plan === subscription.plan;
+            const listPrice = isYearly ? details.yearlyPrice : details.price;
+            const price = isCurrent
+              ? getSubscriptionChargeAmount(subscription)
+              : listPrice;
             return (
               <li
                 key={plan}
@@ -144,11 +149,7 @@ export function SubscriptionSettings({
                   {isCurrent && <Badge>Atual</Badge>}
                 </div>
                 <span className="font-bold text-2xl">
-                  R${" "}
-                  {(isYearly
-                    ? details.yearlyPrice
-                    : details.price
-                  ).toLocaleString("pt-BR")}
+                  R$ {price.toLocaleString("pt-BR")}
                   <span className="font-normal text-muted-foreground text-sm">
                     {isYearly ? "/ano" : "/mês"}
                   </span>
