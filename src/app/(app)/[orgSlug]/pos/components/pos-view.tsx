@@ -495,7 +495,7 @@ export function PosView({
                   onClick: checkout.startTabCreation,
                   icon: ClipboardPlus,
                   variant: "secondary",
-                  className: "font-semibold",
+                  className: "h-12 font-semibold",
                 }
               : {
                   label: "Abrir comanda",
@@ -503,7 +503,7 @@ export function PosView({
                   onClick: checkout.openKitchenTab,
                   icon: ClipboardPlus,
                   variant: "secondary",
-                  className: "font-semibold",
+                  className: "h-12 font-semibold",
                 }
         }
       />
@@ -574,6 +574,9 @@ export function PosView({
                       : "Criar comanda",
                   isPending: false,
                   onClick: () => void groupCheckout.submit(undefined),
+                  icon: ClipboardPlus,
+                  variant: "secondary",
+                  className: "h-12 font-semibold",
                 }
               : undefined
           }
