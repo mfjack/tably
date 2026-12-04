@@ -1,5 +1,6 @@
 "use client";
 
+import { ClipboardPlus } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ItemNoteDialog } from "@/components/item-note-dialog";
@@ -492,11 +493,15 @@ export function PosView({
                   label: "Criar comanda",
                   isPending: false,
                   onClick: checkout.startTabCreation,
+                  icon: ClipboardPlus,
+                  variant: "secondary",
                 }
               : {
                   label: "Abrir comanda",
                   isPending: checkout.isOpeningTab,
                   onClick: checkout.openKitchenTab,
+                  icon: ClipboardPlus,
+                  variant: "secondary",
                 }
         }
       />

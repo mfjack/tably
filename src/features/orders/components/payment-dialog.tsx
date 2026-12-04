@@ -410,7 +410,7 @@ export function PaymentDialog({
         onSubmit={handleSubmit}
         secondaryAction={secondaryAction}
         isSubmitHidden={!isPaidByReward && !hasEveryPaymentMethod}
-        isSecondaryHidden={isSplit}
+        isSecondaryHidden={isSplit || hasEveryPaymentMethod}
       >
         <FieldGroup>
           {orderPicker}

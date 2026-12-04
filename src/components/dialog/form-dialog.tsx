@@ -1,5 +1,5 @@
 import type { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import { X } from "lucide-react";
+import { type LucideIcon, X } from "lucide-react";
 import type { FormEventHandler, ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -34,6 +34,8 @@ export type FormDialogSecondaryAction = {
   label: string;
   isPending: boolean;
   onClick: () => void;
+  icon?: LucideIcon;
+  variant?: "outline" | "secondary";
 };
 
 type FormDialogProps = {
@@ -109,12 +111,13 @@ export function FormDialog({
             {isSecondaryHidden ? null : secondaryAction ? (
               <Button
                 type="button"
-                variant="outline"
+                variant={secondaryAction.variant ?? "outline"}
                 className={DIALOG_ACTION_BUTTON_CLASS_NAME}
                 disabled={isBusy}
                 isLoading={secondaryAction.isPending}
                 onClick={secondaryAction.onClick}
               >
+                {secondaryAction.icon && <secondaryAction.icon aria-hidden />}
                 {secondaryAction.label}
               </Button>
             ) : (
