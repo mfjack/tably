@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { unwrapActionResult } from "@/lib/action-result";
 import { clearOfflineCaches } from "@/lib/offline-cache";
+import { clearQueryClient } from "@/lib/query/clear-query-client";
 import { ROUTES } from "@/lib/routes";
 import { signOut } from "../actions";
 
@@ -17,7 +18,7 @@ export function useSignOutMutation(redirectPath: string = ROUTES.login) {
     mutationKey: getSignOutMutationKey(),
     mutationFn: async () => unwrapActionResult(await signOut()),
     onSuccess: async () => {
-      queryClient.clear();
+      await clearQueryClient(queryClient);
       await clearOfflineCaches();
       router.replace(redirectPath);
       router.refresh();
