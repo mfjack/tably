@@ -495,6 +495,7 @@ export function PosView({
                   onClick: checkout.startTabCreation,
                   icon: ClipboardPlus,
                   variant: "secondary",
+                  className: "font-semibold",
                 }
               : {
                   label: "Abrir comanda",
@@ -502,6 +503,7 @@ export function PosView({
                   onClick: checkout.openKitchenTab,
                   icon: ClipboardPlus,
                   variant: "secondary",
+                  className: "font-semibold",
                 }
         }
       />

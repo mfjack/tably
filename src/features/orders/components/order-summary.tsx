@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ItemAddonNames } from "@/features/product-addons/components/item-addon-names";
 import { formatCurrency } from "@/lib/format";
 
@@ -30,11 +31,13 @@ export type OrderSummaryData = {
 type OrderSummaryProps = {
   summary: OrderSummaryData;
   isItemListHidden?: boolean;
+  totalAction?: ReactNode;
 };
 
 export function OrderSummary({
   summary,
   isItemListHidden = false,
+  totalAction,
 }: OrderSummaryProps) {
   return (
     <section aria-label="Resumo do pedido" className="flex flex-col gap-3">
@@ -102,11 +105,14 @@ export function OrderSummary({
         )}
       </ul>
 
-      <div className="flex items-baseline justify-between border-t pt-3">
+      <div className="flex items-center justify-between gap-3 border-t pt-3">
         <span className="font-bold text-base">Total</span>
-        <span className="font-bold text-lg tabular-nums">
-          {formatCurrency(summary.total)}
-        </span>
+        <div className="flex items-center gap-3">
+          {totalAction}
+          <span className="font-bold text-lg tabular-nums">
+            {formatCurrency(summary.total)}
+          </span>
+        </div>
       </div>
     </section>
   );

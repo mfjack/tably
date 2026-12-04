@@ -26,6 +26,7 @@ type DialogPopupProps = DialogPrimitive.Popup.Props;
 
 const DIALOG_SIZE_CLASS_NAMES = {
   default: "sm:max-w-md",
+  medium: "sm:max-w-lg",
   large: "sm:max-w-2xl",
   extraLarge: "sm:max-w-4xl",
 } as const;
@@ -36,6 +37,7 @@ export type FormDialogSecondaryAction = {
   onClick: () => void;
   icon?: LucideIcon;
   variant?: "outline" | "secondary";
+  className?: string;
 };
 
 type FormDialogProps = {
@@ -52,6 +54,7 @@ type FormDialogProps = {
   isSubmitHidden?: boolean;
   isSecondaryHidden?: boolean;
   initialFocus?: DialogPopupProps["initialFocus"];
+  footerAction?: ReactNode;
   children: ReactNode;
 };
 
@@ -69,6 +72,7 @@ export function FormDialog({
   isSubmitHidden = false,
   isSecondaryHidden = false,
   initialFocus,
+  footerAction,
   children,
 }: FormDialogProps) {
   const isBusy = isSubmitting || (secondaryAction?.isPending ?? false);
@@ -112,7 +116,10 @@ export function FormDialog({
               <Button
                 type="button"
                 variant={secondaryAction.variant ?? "outline"}
-                className={DIALOG_ACTION_BUTTON_CLASS_NAME}
+                className={cn(
+                  DIALOG_ACTION_BUTTON_CLASS_NAME,
+                  secondaryAction.className,
+                )}
                 disabled={isBusy}
                 isLoading={secondaryAction.isPending}
                 onClick={secondaryAction.onClick}
@@ -142,6 +149,9 @@ export function FormDialog({
               >
                 {submitLabel}
               </Button>
+            )}
+            {footerAction && (
+              <div className="col-span-full">{footerAction}</div>
             )}
           </DialogFooter>
         </form>

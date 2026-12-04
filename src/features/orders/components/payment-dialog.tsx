@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Split, UserPlus } from "lucide-react";
+import { BookUser, Split, UserPlus } from "lucide-react";
 import {
   type FormEvent,
   type ReactNode,
@@ -140,6 +140,10 @@ export function PaymentDialog({
       ? (["customer_account"] as const)
       : []),
   ]);
+  const cardMethods = paymentMethods.filter(
+    (method) => method !== "customer_account",
+  );
+  const acceptsCustomerAccount = cardMethods.length < paymentMethods.length;
   const adjustmentsForm = useForm<AdjustmentsFormInput>({
     defaultValues: {
       hasServiceFee: false,
@@ -398,6 +402,7 @@ export function PaymentDialog({
   return (
     <>
       <FormDialog
+        size="medium"
         isOpen={isOpen}
         onOpenChange={(isDialogOpen) => !isDialogOpen && onClose()}
         title={title}
@@ -411,25 +416,47 @@ export function PaymentDialog({
         secondaryAction={secondaryAction}
         isSubmitHidden={!isPaidByReward && !hasEveryPaymentMethod}
         isSecondaryHidden={isSplit || hasEveryPaymentMethod}
+        footerAction={
+          acceptsCustomerAccount &&
+          !isSplit &&
+          !isPaidByReward &&
+          singlePaymentMethod !== "customer_account" && (
+            <Button
+              type="button"
+              variant="ghost"
+              className="h-10 w-full font-normal text-muted-foreground/70"
+              onClick={() =>
+                form.setValue("payments.0.method", "customer_account")
+              }
+            >
+              <BookUser aria-hidden />
+              Lançar na conta
+            </Button>
+          )
+        }
       >
         <FieldGroup>
           {orderPicker}
           <OrderSummary
             summary={adjustedSummary}
             isItemListHidden={Boolean(orderPicker)}
+            totalAction={
+              !isSplit &&
+              !rewardOption &&
+              checkoutSettings.isSplitBillEnabled && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="border-border/60 font-normal text-muted-foreground/70 text-sm"
+                  onClick={addPaymentLine}
+                >
+                  <Split aria-hidden />
+                  Dividir conta
+                </Button>
+              )
+            }
           />
-          {!isSplit && !rewardOption && checkoutSettings.isSplitBillEnabled && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="-mt-3 self-end"
-              onClick={addPaymentLine}
-            >
-              <Split aria-hidden />
-              Dividir conta
-            </Button>
-          )}
           <OrderAdjustmentsFields
             control={adjustmentsForm.control}
             serviceFeePercent={serviceFeePercent}
@@ -485,7 +512,7 @@ export function PaymentDialog({
                 accounts={activeAccounts}
                 computedAmount={computedAmounts?.[index]}
                 onRemove={isSplit ? () => removePerson(index) : undefined}
-                methods={paymentMethods}
+                methods={isSplit ? paymentMethods : cardMethods}
                 paymentFees={checkoutSettings.paymentFees}
                 onCreateAccount={setAccountFormLineIndex}
               />

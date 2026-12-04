@@ -21,20 +21,6 @@ import {
   PAYMENT_METHODS,
 } from "@/features/orders/payment-methods";
 import type { PaymentMethod } from "@/features/orders/types";
-import { cn } from "@/lib/utils";
-
-const FIVE_METHOD_COUNT = 5;
-const FIRST_ROW_SIZE = 3;
-
-function getGridClassName(methodCount: number): string {
-  if (methodCount === FIVE_METHOD_COUNT) return "grid-cols-6";
-  return methodCount % FIRST_ROW_SIZE === 0 ? "grid-cols-3" : "grid-cols-2";
-}
-
-function getOptionClassName(methodCount: number, index: number) {
-  if (methodCount !== FIVE_METHOD_COUNT) return undefined;
-  return index < FIRST_ROW_SIZE ? "col-span-2" : "col-span-3";
-}
 
 type PaymentMethodFieldProps<TFieldValues extends FieldValues> = {
   control: Control<TFieldValues>;
@@ -60,21 +46,18 @@ export function PaymentMethodField<TFieldValues extends FieldValues>({
             value={field.value ?? null}
             onValueChange={field.onChange}
             aria-invalid={fieldState.invalid}
-            className={cn("gap-2", getGridClassName(methods.length))}
+            className="grid-flow-col auto-cols-[minmax(0,7rem)] gap-3"
           >
-            {methods.map((method, index) => {
+            {methods.map((method) => {
               const { label, icon: Icon } = PAYMENT_METHODS[method];
               const optionId = `${fieldId}-${method}`;
               return (
                 <FieldLabel
                   key={method}
                   htmlFor={optionId}
-                  className={cn(
-                    "justify-center rounded-xl transition-colors has-data-checked:border-primary has-data-checked:bg-primary/5 has-data-checked:ring-1 has-data-checked:ring-primary",
-                    getOptionClassName(methods.length, index),
-                  )}
+                  className="aspect-square justify-center rounded-xl transition-colors has-data-checked:border-primary has-data-checked:bg-primary/5 has-data-checked:ring-1 has-data-checked:ring-primary"
                 >
-                  <Field className="flex-1 items-center justify-center gap-1.5 py-3 text-center *:w-auto">
+                  <Field className="flex-1 items-center justify-center gap-1.5 px-1 text-center *:w-auto">
                     <Icon
                       className="size-6 text-muted-foreground transition-colors group-has-data-checked/field-label:text-primary"
                       aria-hidden
