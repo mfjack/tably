@@ -17,6 +17,7 @@ export const FORM_INPUT_SIZE_CLASS_NAMES = {
   default: "",
   compact: "h-9 px-3 text-sm md:text-sm",
   dense: "h-9 px-3 text-sm placeholder:text-xs md:text-sm",
+  small: "h-8 rounded-md px-2.5 text-sm md:text-sm",
 } as const;
 
 export type FormInputSize = keyof typeof FORM_INPUT_SIZE_CLASS_NAMES;

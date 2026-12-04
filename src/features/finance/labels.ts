@@ -4,6 +4,8 @@ import type {
   FinancialEntry,
   FinancialEntryKind,
   FinancialEntrySource,
+  FinancialReserveKind,
+  FinancialReserveMovementKind,
   RecurrenceFrequency,
 } from "./types";
 
@@ -80,3 +82,18 @@ const EDITABLE_ENTRY_SOURCES: readonly FinancialEntrySource[] = [
 export function isEditableEntrySource(source: FinancialEntrySource): boolean {
   return EDITABLE_ENTRY_SOURCES.includes(source);
 }
+
+export const RESERVE_KIND_LABELS = {
+  cdb: "CDB",
+  treasury: "Tesouro Direto",
+  savings: "Poupança",
+  fund: "Fundo",
+  other: "Outro",
+} as const satisfies Record<FinancialReserveKind, string>;
+
+export const RESERVE_MOVEMENT_KIND_LABELS = {
+  initial: "Valor inicial",
+  deposit: "Guardado",
+  withdrawal: "Retirado",
+  yield: "Rendimento",
+} as const satisfies Record<FinancialReserveMovementKind, string>;

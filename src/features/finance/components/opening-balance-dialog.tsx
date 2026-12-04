@@ -46,7 +46,7 @@ export function OpeningBalanceDialog({
   const handleSubmit = form.handleSubmit((values) =>
     saveMutation.mutate(values, {
       onSuccess: () => {
-        toast.success("Saldo inicial salvo.");
+        toast.success("Saldo atualizado.");
         onClose();
       },
       onError: (error) => toast.error(error.message),
@@ -57,8 +57,8 @@ export function OpeningBalanceDialog({
     <FormDialog
       isOpen={isOpen}
       onOpenChange={closeDialog}
-      title="Saldo inicial"
-      description="Quanto tem no banco agora. O saldo passa a partir desse valor e só soma as vendas e desconta as contas pagas daqui pra frente. O que já foi pago continua no DRE."
+      title="Saldo em conta"
+      description="Quanto tem na conta do banco agora, sem contar as reservas. Atualize sempre que conferir o banco."
       submitLabel="Salvar"
       isSubmitting={saveMutation.isPending}
       onSubmit={handleSubmit}
@@ -70,7 +70,7 @@ export function OpeningBalanceDialog({
           <NumberField
             control={form.control}
             name="openingBalance"
-            label="Saldo inicial"
+            label="Saldo em conta"
             format="currency"
             placeholder="Ex.: $ 1.500,00"
           />

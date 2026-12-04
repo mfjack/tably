@@ -1,6 +1,11 @@
 import { createOptionParser } from "@/lib/search-params";
 
-const FINANCE_TABS = ["overview", "income-statement", "analysis"] as const;
+const FINANCE_TABS = [
+  "overview",
+  "reserves",
+  "income-statement",
+  "analysis",
+] as const;
 
 export const DEFAULT_FINANCE_TAB =
   "overview" satisfies (typeof FINANCE_TABS)[number];

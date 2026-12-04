@@ -25,32 +25,18 @@ import {
   ensureFinanceDefaults,
   syncRecurrences,
 } from "./finance-core";
-import type {
-  FinancialAccountId,
-  FinancialEntry,
-  FinancialOverview,
-} from "./types";
+import type { FinancialEntry, FinancialOverview } from "./types";
 
 const overviewSchema = z.object({
   today: z.string(),
-  accounts: z.array(
-    z.object({
-      id: z.string(),
-      name: z.string(),
-      kind: z.enum(["cash", "bank", "card_acquirer", "digital_wallet"]),
-      isArchived: z.boolean(),
-      balance: z.number(),
-    }),
-  ),
   firstMonthKey: z.string(),
-  periodIncome: z.number(),
-  periodSales: z.number(),
-  salesBalance: z.number(),
+  reportedBalance: z.number(),
+  balanceUpdatedAt: z.string().nullable(),
+  reservesTotal: z.number(),
   periodExpense: z.number(),
+  periodPaidCount: z.number(),
   overduePayables: z.object({ count: z.number(), amount: z.number() }),
   monthPayables: z.object({ count: z.number(), amount: z.number() }),
-  overdueReceivables: z.object({ count: z.number(), amount: z.number() }),
-  monthReceivables: z.object({ count: z.number(), amount: z.number() }),
   monthFixedExpenses: z.object({
     count: z.number(),
     amount: z.number(),
@@ -103,13 +89,8 @@ export async function getFinancialOverview(
     return actionFailure("Não foi possível carregar o financeiro.");
   }
 
-  const overview = parsedOverview.data;
   return actionSuccess({
-    ...overview,
-    accounts: overview.accounts.map((account) => ({
-      ...account,
-      id: account.id as FinancialAccountId,
-    })),
+    ...parsedOverview.data,
     monthEntries: monthEntriesResult.data.map(toFinancialEntry),
   });
 }

@@ -134,9 +134,9 @@ export function AnalysisPanel({
           <Alert>
             <Info aria-hidden />
             <AlertDescription>
-              Ainda não há vendas para projetar o saldo. Informe o saldo inicial
-              em Financeiro ou aguarde os primeiros dias de venda: a projeção
-              aparece assim que houver dados.
+              Ainda não há vendas para projetar o saldo. Informe o saldo em
+              conta no menu do Financeiro ou aguarde os primeiros dias de venda:
+              a projeção aparece assim que houver dados.
             </AlertDescription>
           </Alert>
         )}

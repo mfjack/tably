@@ -6,7 +6,6 @@ import {
   MoreHorizontal,
   Tags,
   TrendingDown,
-  TrendingUp,
   Wallet,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -19,6 +18,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { OpeningBalanceDialog } from "@/features/finance/components/opening-balance-dialog";
 import { PayEntryDialog } from "@/features/finance/components/pay-entry-dialog";
 import { sortPaidEntriesLast } from "@/features/finance/entry-order";
 import { useFinancialCategoriesQuery } from "@/features/finance/hooks/use-financial-categories-query";
@@ -26,7 +26,6 @@ import { useFinancialOverviewQuery } from "@/features/finance/hooks/use-financia
 import type {
   FinancialCategory,
   FinancialEntry,
-  FinancialEntryKind,
 } from "@/features/finance/types";
 import type { OrganizationId } from "@/features/organizations/types";
 import {
@@ -45,7 +44,7 @@ import { EntryFormDialog, type EntryFormState } from "./entry-form-dialog";
 import { FinanceImportDialog } from "./finance-import-dialog";
 import { FinanceOverview } from "./finance-overview";
 import { IncomeStatementPanel } from "./income-statement-panel";
-import { OpeningBalanceDialog } from "./opening-balance-dialog";
+import { ReservesPanel } from "./reserves-panel";
 
 type OpenDialog = "none" | "categories" | "opening-balance" | "import";
 
@@ -118,8 +117,8 @@ export function FinanceView({
     }
   }
 
-  const openCreateForm = useCallback((kind: FinancialEntryKind) => {
-    setEntryFormState({ mode: "create", kind });
+  const openCreateForm = useCallback(() => {
+    setEntryFormState({ mode: "create", kind: "expense" });
   }, []);
 
   const openEditForm = useCallback((entry: FinancialEntry) => {
@@ -143,15 +142,7 @@ export function FinanceView({
         title={title}
         actions={
           <>
-            <Button
-              variant="outline"
-              className="h-10"
-              onClick={() => openCreateForm("income")}
-            >
-              <TrendingUp aria-hidden />
-              <span className="max-sm:sr-only">Receita</span>
-            </Button>
-            <Button className="h-10" onClick={() => openCreateForm("expense")}>
+            <Button className="h-10" onClick={openCreateForm}>
               <TrendingDown aria-hidden />
               <span className="max-sm:sr-only">Despesa</span>
             </Button>
@@ -173,7 +164,7 @@ export function FinanceView({
                   onClick={() => setOpenDialog("opening-balance")}
                 >
                   <Wallet aria-hidden />
-                  Saldo inicial
+                  Atualizar saldo
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setOpenDialog("categories")}>
                   <Tags aria-hidden />
@@ -202,6 +193,9 @@ export function FinanceView({
               <TabsTrigger value="overview" className="px-3">
                 Resumo
               </TabsTrigger>
+              <TabsTrigger value="reserves" className="px-3">
+                Reservas
+              </TabsTrigger>
               <TabsTrigger value="income-statement" className="px-3">
                 DRE
               </TabsTrigger>
@@ -222,6 +216,13 @@ export function FinanceView({
               onPay={openPayment}
               onEdit={openEditForm}
               onDelete={setEntryToDelete}
+              onUpdateBalance={() => setOpenDialog("opening-balance")}
+            />
+          </TabsContent>
+          <TabsContent value="reserves" className="min-h-0 overflow-y-auto">
+            <ReservesPanel
+              organizationId={organizationId}
+              monthKey={monthKey}
             />
           </TabsContent>
           <TabsContent

@@ -15,7 +15,12 @@ import { TextareaField } from "@/components/form/textarea-field";
 import { FieldGroup, FieldSeparator } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { InsufficientBalanceNotice } from "@/features/finance/components/insufficient-balance-notice";
 import { MAX_FINANCIAL_DOCUMENT_SIZE_IN_MEGABYTES } from "@/features/finance/documents";
+import {
+  getPaymentSubmitLabel,
+  useBalanceCheck,
+} from "@/features/finance/hooks/use-balance-check";
 import { useCreateFinancialEntryMutation } from "@/features/finance/hooks/use-create-financial-entry-mutation";
 import { usePendingAttachments } from "@/features/finance/hooks/use-pending-attachments";
 import { useUpdateFinancialEntryMutation } from "@/features/finance/hooks/use-update-financial-entry-mutation";
@@ -134,9 +139,9 @@ export function EntryFormDialog({
     resolver: zodResolver(entrySchema),
     defaultValues: getEmptyValues("expense", today),
   });
-  const [repeat, isPaid, amount, installmentCount] = useWatch({
+  const [repeat, isPaid, amount, installmentCount, currentBalance] = useWatch({
     control: form.control,
-    name: ["repeat", "isPaid", "amount", "installmentCount"],
+    name: ["repeat", "isPaid", "amount", "installmentCount", "currentBalance"],
   });
 
   const categoryOptions = useMemo(
@@ -173,7 +178,14 @@ export function EntryFormDialog({
     updateMutation.reset,
   ]);
 
+  const balanceCheck = useBalanceCheck(organizationId, today);
+  const isShortOnBalance =
+    kind === "expense" &&
+    !editingEntry &&
+    isPaid &&
+    balanceCheck.isShortOnBalance(amount);
   const isSubmitting =
+    balanceCheck.isSavingBalance ||
     createMutation.isPending ||
     updateMutation.isPending ||
     pendingAttachments.isUploading;
@@ -200,23 +212,29 @@ export function EntryFormDialog({
       );
       return;
     }
-    createMutation.mutate(
-      kind === "income"
-        ? { ...values, repeat: "none", isPaid: true, paidAt: values.dueDate }
-        : values,
-      {
-        onSuccess: (entryId) =>
-          pendingAttachments.attachTo(entryId, {
-            onDone: callbacks.onSuccess,
-            onError: (error) => {
-              toast.error(
-                `Lançamento criado, mas os anexos não foram enviados: ${error.message} Anexe pelo menu da conta.`,
-              );
-              onClose();
-            },
-          }),
-        onError: callbacks.onError,
-      },
+    function create() {
+      createMutation.mutate(
+        kind === "income"
+          ? { ...values, repeat: "none", isPaid: true, paidAt: values.dueDate }
+          : values,
+        {
+          onSuccess: (entryId) =>
+            pendingAttachments.attachTo(entryId, {
+              onDone: callbacks.onSuccess,
+              onError: (error) => {
+                toast.error(
+                  `Lançamento criado, mas os anexos não foram enviados: ${error.message} Anexe pelo menu da conta.`,
+                );
+                onClose();
+              },
+            }),
+          onError: callbacks.onError,
+        },
+      );
+    }
+    balanceCheck.settleBalance(
+      isShortOnBalance ? values.currentBalance : undefined,
+      create,
     );
   });
 
@@ -241,9 +259,13 @@ export function EntryFormDialog({
       description={
         kind === "expense"
           ? "Conta a pagar. Fica em aberto até você marcar como paga."
-          : "Dinheiro que entrou. Fica registrado como recebido nessa data e nessa conta."
+          : "Dinheiro que entrou fora do PDV, como aporte de sócio ou evento. Soma no saldo em conta. As vendas do PDV não precisam ser lançadas aqui."
       }
-      submitLabel={editingEntry ? "Salvar" : "Criar"}
+      submitLabel={getPaymentSubmitLabel(
+        isShortOnBalance,
+        currentBalance !== undefined,
+        editingEntry ? "Salvar" : "Criar",
+      )}
       isSubmitting={isSubmitting}
       onSubmit={handleSubmit}
       size="large"
@@ -258,7 +280,7 @@ export function EntryFormDialog({
               placeholder={
                 kind === "expense"
                   ? "Ex.: Aluguel da loja"
-                  : "Ex.: Evento particular"
+                  : "Ex.: Aporte do sócio"
               }
               autoComplete="off"
             />
@@ -347,7 +369,6 @@ export function EntryFormDialog({
                     control={form.control}
                     name="endDate"
                     label="Até"
-                    description="Vazio: repete sem data para acabar."
                   />
                 )}
                 {isPaid && (
@@ -358,6 +379,12 @@ export function EntryFormDialog({
                   />
                 )}
               </div>
+            )}
+            {isShortOnBalance && (
+              <InsufficientBalanceNotice
+                control={form.control}
+                name="currentBalance"
+              />
             )}
             {repeat === "installments" && amount && installmentCount ? (
               <p className="text-muted-foreground text-sm">
@@ -375,7 +402,6 @@ export function EntryFormDialog({
                 control={form.control}
                 name="installmentCount"
                 label="Número de parcelas"
-                description="Aumentar cria novas parcelas no fim. Diminuir apaga as últimas em aberto."
                 format="integer"
                 placeholder="Ex.: 10"
               />
@@ -427,12 +453,7 @@ export function EntryFormDialog({
                   label="Frequência"
                   options={FREQUENCY_OPTIONS}
                 />
-                <DateField
-                  control={form.control}
-                  name="endDate"
-                  label="Até"
-                  description="Vazio: repete sem data para acabar."
-                />
+                <DateField control={form.control} name="endDate" label="Até" />
               </div>
             )}
           </>
@@ -443,7 +464,11 @@ export function EntryFormDialog({
           control={form.control}
           name="notes"
           label="Observações"
-          placeholder="Ex.: Pagar pelo app do banco"
+          placeholder={
+            kind === "expense"
+              ? "Ex.: Pagar pelo app do banco"
+              : "Ex.: Pix do sócio para capital de giro"
+          }
         />
       </FieldGroup>
     </FormDialog>

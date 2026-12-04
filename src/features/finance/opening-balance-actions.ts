@@ -15,8 +15,8 @@ import {
 } from "./finance-core";
 import { type OpeningBalanceInput, openingBalanceSchema } from "./schemas";
 
-const LOAD_FAILED_MESSAGE = "Não foi possível carregar o saldo inicial.";
-const SAVE_FAILED_MESSAGE = "Não foi possível salvar o saldo inicial.";
+const LOAD_FAILED_MESSAGE = "Não foi possível carregar o saldo.";
+const SAVE_FAILED_MESSAGE = "Não foi possível salvar o saldo.";
 
 export async function getOpeningBalance(
   organizationId: OrganizationId,

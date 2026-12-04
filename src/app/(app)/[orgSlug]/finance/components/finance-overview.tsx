@@ -8,11 +8,15 @@ import { StatCard } from "@/components/stat-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useOpenCashSessionQuery } from "@/features/cash-register/hooks/use-open-cash-session-query";
 import { useFinancialOverviewQuery } from "@/features/finance/hooks/use-financial-overview-query";
-import type { EntryTotals, FinancialEntry } from "@/features/finance/types";
+import type {
+  EntryTotals,
+  FinancialEntry,
+  FinancialOverview,
+} from "@/features/finance/types";
 import type { OrganizationId } from "@/features/organizations/types";
 import { formatCurrency } from "@/lib/format";
+import { formatTimeAgo } from "@/lib/format-date";
 import { includesSearch, normalizeText } from "@/lib/search";
 import { cn } from "@/lib/utils";
 import { EntryRow } from "./entry-row";
@@ -23,6 +27,7 @@ type FinanceOverviewProps = {
   onPay: (entry: FinancialEntry, today: string) => void;
   onEdit: (entry: FinancialEntry) => void;
   onDelete: (entry: FinancialEntry) => void;
+  onUpdateBalance: () => void;
 };
 
 const DAYS_IN_WEEK = 7;
@@ -74,6 +79,25 @@ function sumPaidAmounts(entries: readonly FinancialEntry[]) {
   );
 }
 
+function describeBalance({
+  balanceUpdatedAt,
+  reservesTotal,
+}: Pick<FinancialOverview, "balanceUpdatedAt" | "reservesTotal">) {
+  return [
+    balanceUpdatedAt
+      ? `Atualizado ${formatTimeAgo(balanceUpdatedAt)}`
+      : "Informe o saldo do banco",
+    reservesTotal > 0 ? `+ ${formatCurrency(reservesTotal)} em reservas` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function describePaidCount(paidCount: number) {
+  if (paidCount === 0) return "Nada pago ainda";
+  return `${paidCount} ${paidCount === 1 ? "conta paga" : "contas pagas"}`;
+}
+
 function getEmptyMessage(monthEntryCount: number, normalizedSearch: string) {
   if (normalizedSearch) return "Nenhuma conta encontrada.";
   return monthEntryCount === 0
@@ -87,11 +111,11 @@ export function FinanceOverview({
   onPay,
   onEdit,
   onDelete,
+  onUpdateBalance,
 }: FinanceOverviewProps) {
   const [isPaidListOpen, setIsPaidListOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const overviewQuery = useFinancialOverviewQuery(organizationId, monthKey);
-  const cashSessionQuery = useOpenCashSessionQuery(organizationId);
   const overview = overviewQuery.data;
 
   if (overviewQuery.error) {
@@ -111,12 +135,6 @@ export function FinanceOverview({
     );
   }
 
-  const activeAccounts = overview.accounts.filter(
-    (account) => !account.isArchived,
-  );
-  const totalBalance =
-    overview.salesBalance +
-    activeAccounts.reduce((sum, account) => sum + account.balance, 0);
   const normalizedSearch = normalizeText(searchTerm);
   const visibleEntries = normalizedSearch
     ? overview.monthEntries.filter((entry) =>
@@ -129,7 +147,6 @@ export function FinanceOverview({
   const currentMonthKey = overview.today.slice(0, 7);
   const isFutureMonth = monthKey > currentMonthKey;
   const isCurrentMonth = monthKey === currentMonthKey;
-  const expectedCash = cashSessionQuery.data?.expectedCash;
   const entryListProps = {
     organizationId,
     today: overview.today,
@@ -142,28 +159,31 @@ export function FinanceOverview({
     <div className="flex flex-col gap-6">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          label="Saldo hoje"
-          value={formatCurrency(totalBalance)}
+          label="Saldo em conta"
+          value={formatCurrency(overview.reportedBalance)}
           detail={
-            expectedCash === undefined
-              ? "Sem o dinheiro do caixa"
-              : `+ ${formatCurrency(expectedCash)} no caixa, à parte`
+            <div className="flex flex-col items-start gap-1">
+              <span>{describeBalance(overview)}</span>
+              <Button
+                variant="link"
+                className="h-auto p-0 text-xs"
+                onClick={onUpdateBalance}
+              >
+                Atualizar saldo
+              </Button>
+            </div>
           }
-          isAlert={totalBalance < 0}
+          isAlert={overview.reportedBalance < 0}
         />
-        {isFutureMonth ? (
-          <StatCard
-            label="Resultado do mês"
-            value="—"
-            detail="O mês ainda não começou"
-          />
-        ) : (
-          <MonthResultCard
-            income={overview.periodIncome}
-            sales={overview.periodSales}
-            expense={overview.periodExpense}
-          />
-        )}
+        <StatCard
+          label="Pago no mês"
+          value={isFutureMonth ? "—" : formatCurrency(overview.periodExpense)}
+          detail={
+            isFutureMonth
+              ? "O mês ainda não começou"
+              : describePaidCount(overview.periodPaidCount)
+          }
+        />
         <StatCard
           label={
             isCurrentMonth
@@ -239,76 +259,6 @@ export function FinanceOverview({
           </div>
         )}
       </section>
-    </div>
-  );
-}
-
-type MonthResultCardProps = {
-  income: number;
-  sales: number;
-  expense: number;
-};
-
-function MonthResultCard({ income, sales, expense }: MonthResultCardProps) {
-  const result = income - expense;
-  const largestAmount = Math.max(income, expense, 1);
-
-  return (
-    <StatCard
-      label="Resultado do mês"
-      value={formatCurrency(result)}
-      isAlert={result < 0}
-      detail={
-        <dl className="mt-1 flex flex-col gap-1.5">
-          <ResultBar
-            label="Entrou"
-            amount={income}
-            note={sales > 0 ? `vendas ${formatCurrency(sales)}` : undefined}
-            widthPercent={(income / largestAmount) * 100}
-            barClassName="bg-emerald-500"
-          />
-          <ResultBar
-            label="Saiu"
-            amount={expense}
-            widthPercent={(expense / largestAmount) * 100}
-            barClassName="bg-destructive"
-          />
-        </dl>
-      }
-    />
-  );
-}
-
-type ResultBarProps = {
-  label: string;
-  amount: number;
-  note?: string;
-  widthPercent: number;
-  barClassName: string;
-};
-
-function ResultBar({
-  label,
-  amount,
-  note,
-  widthPercent,
-  barClassName,
-}: ResultBarProps) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <div className="flex items-baseline justify-between gap-2">
-        <dt>{label}</dt>
-        <dd className="tabular-nums">
-          {formatCurrency(amount)}
-          {note && <span className="ml-1 opacity-70">({note})</span>}
-        </dd>
-      </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-        <div
-          className={cn("h-full rounded-full", barClassName)}
-          style={{ width: `${widthPercent}%` }}
-        />
-      </div>
     </div>
   );
 }

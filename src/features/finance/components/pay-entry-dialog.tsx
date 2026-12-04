@@ -3,13 +3,17 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Copy, MessageSquareText } from "lucide-react";
 import { useEffect } from "react";
-import { type DefaultValues, useForm } from "react-hook-form";
+import { type DefaultValues, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { FormDialog } from "@/components/dialog/form-dialog";
 import { DateField } from "@/components/form/date-field";
 import { NumberField } from "@/components/form/number-field";
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
+import {
+  getPaymentSubmitLabel,
+  useBalanceCheck,
+} from "@/features/finance/hooks/use-balance-check";
 import { usePayFinancialEntryMutation } from "@/features/finance/hooks/use-pay-financial-entry-mutation";
 import { type PayEntryInput, payEntrySchema } from "@/features/finance/schemas";
 import type { FinancialEntry } from "@/features/finance/types";
@@ -17,6 +21,7 @@ import { getUnitSymbol } from "@/features/ingredients/measure-units";
 import type { OrganizationId } from "@/features/organizations/types";
 import { copyToClipboard } from "@/lib/copy-to-clipboard";
 import { formatCurrency, formatDateKey, formatQuantity } from "@/lib/format";
+import { InsufficientBalanceNotice } from "./insufficient-balance-notice";
 
 export type PayableEntry = Pick<
   FinancialEntry,
@@ -44,10 +49,17 @@ export function PayEntryDialog({
   onClose,
 }: PayEntryDialogProps) {
   const payMutation = usePayFinancialEntryMutation(organizationId);
+  const balanceCheck = useBalanceCheck(organizationId, today);
   const form = useForm<PayEntryInput>({
     resolver: zodResolver(payEntrySchema),
   });
   const isExpense = entry?.kind === "expense";
+  const [paidAmount, currentBalance] = useWatch({
+    control: form.control,
+    name: ["paidAmount", "currentBalance"],
+  });
+  const isShortOnBalance =
+    isExpense && balanceCheck.isShortOnBalance(paidAmount);
 
   useEffect(() => {
     if (!entry) return;
@@ -61,17 +73,24 @@ export function PayEntryDialog({
 
   const handleSubmit = form.handleSubmit((values) => {
     if (!entry) return;
-    payMutation.mutate(
-      { entryId: entry.id, input: values },
-      {
-        onSuccess: () => {
-          toast.success(
-            isExpense ? "Pagamento registrado." : "Recebimento registrado.",
-          );
-          onClose();
+    function pay() {
+      if (!entry) return;
+      payMutation.mutate(
+        { entryId: entry.id, input: values },
+        {
+          onSuccess: () => {
+            toast.success(
+              isExpense ? "Pagamento registrado." : "Recebimento registrado.",
+            );
+            onClose();
+          },
+          onError: (error) => toast.error(error.message),
         },
-        onError: (error) => toast.error(error.message),
-      },
+      );
+    }
+    balanceCheck.settleBalance(
+      isShortOnBalance ? values.currentBalance : undefined,
+      pay,
     );
   });
 
@@ -80,8 +99,12 @@ export function PayEntryDialog({
       isOpen={entry !== null}
       onOpenChange={(isOpen) => !isOpen && onClose()}
       title={isExpense ? "Registrar pagamento" : "Registrar recebimento"}
-      submitLabel={isExpense ? "Pagar" : "Receber"}
-      isSubmitting={payMutation.isPending}
+      submitLabel={getPaymentSubmitLabel(
+        isShortOnBalance,
+        currentBalance !== undefined,
+        isExpense ? "Pagar" : "Receber",
+      )}
+      isSubmitting={payMutation.isPending || balanceCheck.isSavingBalance}
       onSubmit={handleSubmit}
     >
       <FieldGroup>
@@ -162,11 +185,16 @@ export function PayEntryDialog({
             control={form.control}
             name="paidAmount"
             label={isExpense ? "Valor pago" : "Valor recebido"}
-            description="Ajuste se teve juros ou desconto."
             isDescriptionCompact
             format="currency"
           />
         </div>
+        {isShortOnBalance && (
+          <InsufficientBalanceNotice
+            control={form.control}
+            name="currentBalance"
+          />
+        )}
       </FieldGroup>
     </FormDialog>
   );

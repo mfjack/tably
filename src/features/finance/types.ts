@@ -11,6 +11,11 @@ export type FinancialEntryAttachmentId = Brand<
   "FinancialEntryAttachmentId"
 >;
 export type FinancialRecurrenceId = Brand<string, "FinancialRecurrenceId">;
+export type FinancialReserveId = Brand<string, "FinancialReserveId">;
+export type FinancialReserveMovementId = Brand<
+  string,
+  "FinancialReserveMovementId"
+>;
 export type FinancialTransferId = Brand<string, "FinancialTransferId">;
 
 export type FinancialAccountKind =
@@ -22,14 +27,6 @@ export type FinancialEntrySource =
 export type PaymentMethod = Database["public"]["Enums"]["payment_method"];
 export type RecurrenceFrequency =
   Database["public"]["Enums"]["recurrence_frequency"];
-
-export type FinancialAccountBalance = {
-  id: FinancialAccountId;
-  name: string;
-  kind: FinancialAccountKind;
-  isArchived: boolean;
-  balance: number;
-};
 
 export type DreGroup = Database["public"]["Enums"]["dre_group"];
 
@@ -95,14 +92,39 @@ export type EntryTotals = {
 export type FinancialOverview = {
   today: string;
   firstMonthKey: string;
-  accounts: FinancialAccountBalance[];
-  periodIncome: number;
-  periodSales: number;
-  salesBalance: number;
+  reportedBalance: number;
+  balanceUpdatedAt: string | null;
+  reservesTotal: number;
   periodExpense: number;
+  periodPaidCount: number;
   overduePayables: EntryTotals;
   monthPayables: EntryTotals;
-  overdueReceivables: EntryTotals;
-  monthReceivables: EntryTotals;
   monthFixedExpenses: EntryTotals & { paidAmount: number; openCount: number };
+};
+
+export type FinancialReserveKind =
+  Database["public"]["Enums"]["financial_reserve_kind"];
+
+export type FinancialReserveMovementKind =
+  Database["public"]["Enums"]["financial_reserve_movement_kind"];
+
+export type FinancialReserveMovement = {
+  id: FinancialReserveMovementId;
+  kind: FinancialReserveMovementKind;
+  amount: number;
+  movedOn: string;
+  note: string | null;
+  createdByName: string | null;
+  createdAt: string;
+};
+
+export type FinancialReserve = {
+  id: FinancialReserveId;
+  name: string;
+  kind: FinancialReserveKind;
+  institution: string;
+  amount: number;
+  maturityDate: string | null;
+  notes: string | null;
+  movements: FinancialReserveMovement[];
 };

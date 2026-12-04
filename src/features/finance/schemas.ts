@@ -57,6 +57,7 @@ export const entrySchema = z
     endDate: optionalDateSchema,
     isPaid: z.boolean(),
     paidAt: optionalDateSchema,
+    currentBalance: z.number().optional(),
   })
   .refine(
     (entry) => entry.repeat !== "installments" || entry.installmentCount,
@@ -87,6 +88,7 @@ export const payEntrySchema = z.object({
   paidAt: dateSchema("Informe a data."),
 
   paidAmount: moneySchema,
+  currentBalance: z.number().optional(),
 });
 
 export type PayEntryInput = z.infer<typeof payEntrySchema>;
@@ -108,3 +110,48 @@ export const openingBalanceSchema = z.object({
 });
 
 export type OpeningBalanceInput = z.infer<typeof openingBalanceSchema>;
+
+export const reserveSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, "Informe para que é a reserva.")
+    .max(60, "Nome muito longo."),
+  kind: z.enum(Constants.public.Enums.financial_reserve_kind, {
+    error: "Escolha o tipo.",
+  }),
+  institution: z
+    .string()
+    .trim()
+    .min(1, "Informe onde está guardado.")
+    .max(60, "Nome muito longo.")
+    .transform(toTitleCase),
+  initialAmount: z.number().min(0, "O valor não pode ser negativo.").optional(),
+  maturityDate: optionalDateSchema.optional(),
+  notes: z.string().trim().max(500, "Observação muito longa.").optional(),
+});
+
+export type ReserveInput = z.input<typeof reserveSchema>;
+export type ReserveOutput = z.output<typeof reserveSchema>;
+
+export const RESERVE_MOVEMENT_KINDS = [
+  "deposit",
+  "withdrawal",
+  "yield",
+] as const;
+
+export type ReserveMovementKind = (typeof RESERVE_MOVEMENT_KINDS)[number];
+
+export const reserveMovementSchema = z
+  .object({
+    kind: z.enum(RESERVE_MOVEMENT_KINDS),
+    amount: moneySchema,
+    movedOn: dateSchema("Informe a data."),
+    note: z.string().trim().max(300, "Observação muito longa.").optional(),
+  })
+  .refine((movement) => movement.kind !== "withdrawal" || movement.note, {
+    message: "Informe o motivo da retirada.",
+    path: ["note"],
+  });
+
+export type ReserveMovementInput = z.infer<typeof reserveMovementSchema>;
