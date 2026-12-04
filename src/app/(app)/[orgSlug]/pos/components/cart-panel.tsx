@@ -22,7 +22,8 @@ import {
 import { TabModeBanner } from "./tab-mode-banner";
 
 const CART_PANEL_VARIANT_CLASS_NAMES = {
-  sidebar: "hidden h-svh shrink-0 border-l md:flex md:w-72 lg:w-80 xl:w-96",
+  sidebar:
+    "hidden h-svh shrink-0 border-l md:flex md:w-80 lg:w-96 xl:w-[26rem]",
   sheet: "flex min-h-0 flex-1",
 } as const;
 

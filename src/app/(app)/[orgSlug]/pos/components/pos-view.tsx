@@ -433,13 +433,11 @@ export function PosView({
                 </Alert>
               ) : isOrganizing && productFilter.canDragProducts ? (
                 <SortableProductGrid
-                  isCartVisible={isCartVisible}
                   products={productFilter.visibleProducts}
                   onMove={productOrganizer.moveProduct}
                 />
               ) : (
                 <ProductGrid
-                  isCartVisible={isCartVisible}
                   products={productFilter.visibleProducts}
                   isLoading={isLoading || !isCartHydrated}
                   onAdd={handleAddProduct}

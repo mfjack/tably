@@ -60,7 +60,7 @@ function ProductCardComponent({
   return (
     <div
       className={cn(
-        "relative flex min-w-0 flex-col gap-2 rounded-xl border bg-card p-2 text-left transition-colors hover:border-primary/40",
+        "relative flex min-w-0 flex-col gap-2 rounded-xl border bg-card p-2 text-left transition-[color,background-color,border-color,scale] duration-100 hover:border-primary/40 has-[>button:active]:scale-[0.985]",
         isInCart &&
           !isStocked &&
           !isLow &&
