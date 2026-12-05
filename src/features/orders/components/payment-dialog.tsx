@@ -424,7 +424,7 @@ export function PaymentDialog({
             <Button
               type="button"
               variant="ghost"
-              className="h-10 w-full font-normal text-muted-foreground/70"
+              className="h-12 w-full text-muted-foreground"
               onClick={() =>
                 form.setValue("payments.0.method", "customer_account")
               }
@@ -448,7 +448,7 @@ export function PaymentDialog({
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="border-border/60 font-normal text-muted-foreground/70 text-sm"
+                  className="border-border/60 text-muted-foreground text-sm"
                   onClick={addPaymentLine}
                 >
                   <Split aria-hidden />

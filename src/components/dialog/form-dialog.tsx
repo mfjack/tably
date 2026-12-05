@@ -112,6 +112,9 @@ export function FormDialog({
               (isSubmitHidden || isSecondaryHidden) && "grid-cols-1",
             )}
           >
+            {footerAction && (
+              <div className="col-span-full">{footerAction}</div>
+            )}
             {isSecondaryHidden ? null : secondaryAction ? (
               <Button
                 type="button"
@@ -149,9 +152,6 @@ export function FormDialog({
               >
                 {submitLabel}
               </Button>
-            )}
-            {footerAction && (
-              <div className="col-span-full">{footerAction}</div>
             )}
           </DialogFooter>
         </form>
