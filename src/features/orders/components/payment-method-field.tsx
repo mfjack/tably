@@ -59,7 +59,7 @@ export function PaymentMethodField<TFieldValues extends FieldValues>({
                 >
                   <Field className="flex-1 items-center justify-center gap-1.5 px-1 text-center *:w-auto">
                     <Icon
-                      className="size-6 text-muted-foreground transition-colors group-has-data-checked/field-label:text-primary"
+                      className="size-5 text-muted-foreground transition-colors group-has-data-checked/field-label:text-primary"
                       aria-hidden
                     />
                     <FieldTitle className="font-medium text-sm">
