@@ -17,7 +17,6 @@ import type {
   OrganizationPaymentFees,
 } from "@/features/organizations/types";
 import { useSalesReportQuery } from "@/features/sales-report/hooks/use-sales-report-query";
-import { describePendingReceivables } from "@/features/sales-report/pending-receivables";
 import {
   DEFAULT_SALES_REPORT_PERIOD,
   isSalesReportPeriod,
@@ -32,6 +31,8 @@ import {
   getChange,
   getCostShare,
   getGrossProfit,
+  getNetRevenue,
+  getTotalFees,
   getUnsoldProductCount,
   getWorstSellers,
 } from "@/features/sales-report/report-metrics";
@@ -69,6 +70,12 @@ function describeUnsoldProducts(unsoldCount: number): string | undefined {
   return unsoldCount === 1
     ? "1 produto sem venda no período"
     : `${unsoldCount} produtos sem venda no período`;
+}
+
+function describeFees(totalFees: number): string {
+  return totalFees > 0
+    ? `Faturamento menos ${formatCurrency(totalFees)} de taxas`
+    : "Sem taxas no período";
 }
 
 function SalesReportSkeleton() {
@@ -139,8 +146,8 @@ function SalesReportContent({
         {report.pendingReceivables && (
           <KpiCard
             label="Líquido a receber"
-            value={formatCurrency(report.pendingReceivables.amount)}
-            detail={describePendingReceivables(report.pendingReceivables)}
+            value={formatCurrency(getNetRevenue(report))}
+            detail={describeFees(getTotalFees(report))}
           />
         )}
         <KpiCard
