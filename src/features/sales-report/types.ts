@@ -6,6 +6,13 @@ import type { PendingReceivables } from "./pending-receivables";
 export type SalesReportPeriod =
   Database["public"]["Enums"]["sales_report_period"];
 
+export type SalesReportDateRange = {
+  from: string;
+  to: string;
+};
+
+export type SalesReportSelection = SalesReportPeriod | `${string}..${string}`;
+
 export type SalesSummary = {
   revenue: number;
   orderCount: number;

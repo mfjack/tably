@@ -6,24 +6,26 @@ import {
 } from "@/lib/api/fetch-action-result";
 import { organizationApiPath } from "@/lib/api/organization-api-path";
 import type { getSalesReport } from "../actions";
-import type { SalesReportPeriod } from "../types";
+import type { SalesReportSelection } from "../types";
 
 export function getSalesReportQueryKey(
   organizationId: OrganizationId,
-  period: SalesReportPeriod,
+  selection: SalesReportSelection,
 ) {
-  return ["organizations", organizationId, "sales-report", period] as const;
+  return ["organizations", organizationId, "sales-report", selection] as const;
 }
 
 export function useSalesReportQuery(
   organizationId: OrganizationId,
-  period: SalesReportPeriod,
+  selection: SalesReportSelection,
 ) {
   return useQuery({
-    queryKey: getSalesReportQueryKey(organizationId, period),
+    queryKey: getSalesReportQueryKey(organizationId, selection),
     queryFn: async () =>
       fetchActionResult<ActionData<typeof getSalesReport>>(
-        organizationApiPath(organizationId, "sales-report", { period }),
+        organizationApiPath(organizationId, "sales-report", {
+          period: selection,
+        }),
       ),
     placeholderData: keepPreviousData,
   });

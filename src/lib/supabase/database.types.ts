@@ -4262,8 +4262,10 @@ export type Database = {
       }
       get_sales_report: {
         Args: {
+          p_from?: string
           p_organization_id: string
-          p_period: Database["public"]["Enums"]["sales_report_period"]
+          p_period?: Database["public"]["Enums"]["sales_report_period"]
+          p_to?: string
         }
         Returns: Json
       }

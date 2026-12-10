@@ -14,7 +14,8 @@ import {
 } from "@/lib/action-result";
 import { Constants } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
-import type { SalesReport, SalesReportPeriod } from "./types";
+import { isSalesReportPeriod, parseSalesReportDateRange } from "./periods";
+import type { SalesReport, SalesReportSelection } from "./types";
 
 const paymentMethodSchema = z.enum(Constants.public.Enums.payment_method);
 
@@ -85,19 +86,34 @@ const salesReportRowSchema = z.object({
   ),
 });
 
+function toSalesReportRpcArgs(
+  organizationId: OrganizationId,
+  selection: SalesReportSelection,
+) {
+  if (isSalesReportPeriod(selection)) {
+    return { p_organization_id: organizationId, p_period: selection };
+  }
+  const dateRange = parseSalesReportDateRange(selection);
+  return {
+    p_organization_id: organizationId,
+    p_from: dateRange?.from,
+    p_to: dateRange?.to,
+  };
+}
+
 export async function getSalesReport(
   organizationId: OrganizationId,
-  period: SalesReportPeriod,
+  selection: SalesReportSelection,
 ): Promise<ActionResult<SalesReport>> {
   if (!(await hasModuleAccess(organizationId, "sales_report"))) {
     return actionFailure(MODULE_ACCESS_DENIED_MESSAGE);
   }
 
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("get_sales_report", {
-    p_organization_id: organizationId,
-    p_period: period,
-  });
+  const { data, error } = await supabase.rpc(
+    "get_sales_report",
+    toSalesReportRpcArgs(organizationId, selection),
+  );
 
   const parsedReport = salesReportRowSchema.safeParse(data);
   if (error || !parsedReport.success) {

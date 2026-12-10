@@ -6,7 +6,7 @@ import { requireVisibleModule } from "@/features/modules/require-visible-module"
 import { toOrderTicketBusiness } from "@/features/orders/print-order-ticket";
 import { getSalesReport } from "@/features/sales-report/actions";
 import { getSalesReportQueryKey } from "@/features/sales-report/hooks/use-sales-report-query";
-import { toSalesReportPeriod } from "@/features/sales-report/periods";
+import { toSalesReportSelection } from "@/features/sales-report/periods";
 import { SalesReportView } from "./components/sales-report-view";
 
 const salesReportModule = getAppModule("sales_report");
@@ -22,7 +22,7 @@ export default async function SalesReportPage({
     searchParams,
   ]);
   const organization = await requireVisibleModule(orgSlug, "sales_report");
-  const period = toSalesReportPeriod(periodParam);
+  const period = toSalesReportSelection(periodParam);
   const dehydratedState = await prefetchModuleQueries(
     organization.id,
     "sales_report",

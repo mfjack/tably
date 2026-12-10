@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import type { OrganizationId } from "@/features/organizations/types";
 import { getSalesReport } from "@/features/sales-report/actions";
-import { isSalesReportPeriod } from "@/features/sales-report/periods";
+import { isSalesReportSelection } from "@/features/sales-report/periods";
 import {
   invalidRequestResponse,
   jsonActionResult,
@@ -13,7 +13,7 @@ export async function GET(
 ) {
   const { organizationId } = await params;
   const period = request.nextUrl.searchParams.get("period") ?? "";
-  if (!isSalesReportPeriod(period)) return invalidRequestResponse();
+  if (!isSalesReportSelection(period)) return invalidRequestResponse();
 
   return jsonActionResult(
     await getSalesReport(organizationId as OrganizationId, period),

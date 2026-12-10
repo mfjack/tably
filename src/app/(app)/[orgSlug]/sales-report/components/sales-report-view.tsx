@@ -20,8 +20,11 @@ import { useSalesReportQuery } from "@/features/sales-report/hooks/use-sales-rep
 import {
   DEFAULT_SALES_REPORT_PERIOD,
   isSalesReportPeriod,
+  isSalesReportSelection,
+  parseSalesReportDateRange,
   SALES_REPORT_PERIOD_LABELS,
   SALES_REPORT_PERIODS,
+  toSalesReportDateRangeSelection,
 } from "@/features/sales-report/periods";
 import {
   formatReportPeriod,
@@ -38,7 +41,7 @@ import {
 } from "@/features/sales-report/report-metrics";
 import type {
   SalesReport,
-  SalesReportPeriod,
+  SalesReportSelection,
 } from "@/features/sales-report/types";
 import { useSearchParamState } from "@/hooks/use-search-param-state";
 import { formatCurrency, formatPercent } from "@/lib/format";
@@ -51,6 +54,7 @@ import { LoyaltyReportSection } from "./loyalty-report-section";
 import { PaymentMethodsSection } from "./payment-methods-section";
 import { ProductLookupSection } from "./product-lookup-section";
 import { ProductsRankingSection } from "./products-ranking-section";
+import { ReportDateRangePicker } from "./report-date-range-picker";
 import { SalesCharts } from "./sales-charts";
 import { SalesReportExportMenu } from "./sales-report-export-menu";
 
@@ -202,8 +206,8 @@ function SalesReportContent({
   );
 }
 
-function parseSalesReportPeriod(rawValue: string) {
-  return isSalesReportPeriod(rawValue) ? rawValue : null;
+function parseSalesReportSelection(rawValue: string) {
+  return isSalesReportSelection(rawValue) ? rawValue : null;
 }
 
 export function SalesReportView({
@@ -213,15 +217,17 @@ export function SalesReportView({
   paymentFees,
   isLoyaltyEnabled,
 }: SalesReportViewProps) {
-  const [period, setPeriod] = useSearchParamState<SalesReportPeriod>({
+  const [selection, setSelection] = useSearchParamState<SalesReportSelection>({
     key: "period",
     defaultValue: DEFAULT_SALES_REPORT_PERIOD,
-    parse: parseSalesReportPeriod,
+    parse: parseSalesReportSelection,
   });
-  const salesReportQuery = useSalesReportQuery(organizationId, period);
+  const salesReportQuery = useSalesReportQuery(organizationId, selection);
+  const selectedPeriod = isSalesReportPeriod(selection) ? selection : null;
+  const selectedDateRange = parseSalesReportDateRange(selection);
 
   function changePeriod(value: string) {
-    if (isSalesReportPeriod(value)) setPeriod(value);
+    if (isSalesReportPeriod(value)) setSelection(value);
   }
   const report = salesReportQuery.data;
 
@@ -239,23 +245,27 @@ export function SalesReportView({
       />
       <PageContent>
         <div className="flex min-h-0 flex-col gap-6">
-          <Tabs
-            value={period}
-            onValueChange={changePeriod}
-            className="shrink-0"
-          >
-            <TabsList className="h-auto flex-wrap group-data-horizontal/tabs:h-auto">
-              {SALES_REPORT_PERIODS.map((periodOption) => (
-                <TabsTrigger
-                  key={periodOption}
-                  value={periodOption}
-                  className="h-9 px-4"
-                >
-                  {SALES_REPORT_PERIOD_LABELS[periodOption]}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
+          <div className="flex shrink-0 flex-wrap items-center gap-3">
+            <Tabs value={selectedPeriod} onValueChange={changePeriod}>
+              <TabsList className="h-auto flex-wrap group-data-horizontal/tabs:h-auto">
+                {SALES_REPORT_PERIODS.map((periodOption) => (
+                  <TabsTrigger
+                    key={periodOption}
+                    value={periodOption}
+                    className="h-9 px-4"
+                  >
+                    {SALES_REPORT_PERIOD_LABELS[periodOption]}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+            <ReportDateRangePicker
+              value={selectedDateRange}
+              onChange={(dateRange) =>
+                setSelection(toSalesReportDateRangeSelection(dateRange))
+              }
+            />
+          </div>
 
           <div className="flex min-h-0 flex-col gap-6 overflow-y-auto *:shrink-0">
             {salesReportQuery.error ? (

@@ -32,7 +32,7 @@ type DatePickerProps = {
   onBlur?: () => void;
 };
 
-const CALENDAR_FORMATTERS = {
+export const CALENDAR_FORMATTERS = {
   formatWeekdayName: (date: Date) =>
     capitalize(format(date, "EEEE", { locale: dateFnsPtBR }).slice(0, 3)),
   formatMonthDropdown: (date: Date) =>
