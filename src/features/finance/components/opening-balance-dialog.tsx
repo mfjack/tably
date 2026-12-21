@@ -58,7 +58,7 @@ export function OpeningBalanceDialog({
       isOpen={isOpen}
       onOpenChange={closeDialog}
       title="Saldo em conta"
-      description="Quanto tem na conta do banco agora, sem contar as reservas. Atualize sempre que conferir o banco."
+      description="Quanto tem na conta do banco agora, sem contar as reservas. Daqui pra frente, as vendas entram e os pagamentos saem sozinhos. Atualize quando conferir o banco."
       submitLabel="Salvar"
       isSubmitting={saveMutation.isPending}
       onSubmit={handleSubmit}

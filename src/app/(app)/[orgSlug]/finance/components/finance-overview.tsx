@@ -93,6 +93,12 @@ function describeBalance({
     .join(" · ");
 }
 
+function describeSales(pendingSales: number) {
+  return pendingSales > 0
+    ? `Já sem as taxas · ${formatCurrency(pendingSales)} ainda vão cair`
+    : "Já sem as taxas";
+}
+
 function describePaidCount(paidCount: number) {
   if (paidCount === 0) return "Nada pago ainda";
   return `${paidCount} ${paidCount === 1 ? "conta paga" : "contas pagas"}`;
@@ -157,7 +163,7 @@ export function FinanceOverview({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <StatCard
           label="Saldo em conta"
           value={formatCurrency(overview.reportedBalance)}
@@ -174,6 +180,15 @@ export function FinanceOverview({
             </div>
           }
           isAlert={overview.reportedBalance < 0}
+        />
+        <StatCard
+          label="Vendas no mês"
+          value={isFutureMonth ? "—" : formatCurrency(overview.periodSales)}
+          detail={
+            isFutureMonth
+              ? "O mês ainda não começou"
+              : describeSales(isCurrentMonth ? overview.pendingSales : 0)
+          }
         />
         <StatCard
           label="Pago no mês"

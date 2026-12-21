@@ -95,6 +95,8 @@ export type FinancialOverview = {
   reportedBalance: number;
   balanceUpdatedAt: string | null;
   reservesTotal: number;
+  periodSales: number;
+  pendingSales: number;
   periodExpense: number;
   periodPaidCount: number;
   overduePayables: EntryTotals;

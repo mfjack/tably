@@ -33,6 +33,8 @@ const overviewSchema = z.object({
   reportedBalance: z.number(),
   balanceUpdatedAt: z.string().nullable(),
   reservesTotal: z.number(),
+  periodSales: z.number(),
+  pendingSales: z.number(),
   periodExpense: z.number(),
   periodPaidCount: z.number(),
   overduePayables: z.object({ count: z.number(), amount: z.number() }),
