@@ -2,6 +2,7 @@ import { format } from "date-fns";
 import { CloudOff, Pencil, QrCode } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { formatQueueNumber } from "@/features/orders/queue-number";
 import { getTabGuestName } from "@/features/orders/tab-guest-name";
 import type { OrderDetails, OrderId } from "@/features/orders/types";
 import { formatCurrency } from "@/lib/format";
@@ -73,7 +74,14 @@ export function OpenOrderTabCard({
       <div className="pointer-events-none flex flex-1 flex-col gap-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <h3 className="truncate font-semibold text-base">{displayName}</h3>
+            <h3 className="truncate font-semibold text-base">
+              {order.queueNumber !== null && (
+                <span className="text-muted-foreground tabular-nums">
+                  {formatQueueNumber(order.queueNumber)} ·{" "}
+                </span>
+              )}
+              {displayName}
+            </h3>
             {order.isPendingSync ? (
               <p className="flex items-center gap-1 whitespace-nowrap text-warning text-xs">
                 <CloudOff aria-hidden className="size-3.5 shrink-0" />

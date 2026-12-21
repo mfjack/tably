@@ -113,6 +113,7 @@ export function PosView({
   const storedTabTarget = useTabTarget(organizationId);
   const tabTarget = isCartHydrated ? storedTabTarget : null;
   const setTabTarget = useCartStore((state) => state.setTabTarget);
+  const restoreCart = useCartStore((state) => state.restoreCart);
   const [isOrderTabsSheetOpen, setIsOrderTabsSheetOpen] = useState(false);
   const addProductToCart = useCartStore((state) => state.addProduct);
   const decrementCartItem = useCartStore((state) => state.decrementItem);
@@ -171,6 +172,7 @@ export function PosView({
     onItemsAddedToTab: (cartTabId) => {
       if (cartTabId) finishCartTab(organizationId, cartTabId);
     },
+    onItemsAddFailed: (failedCart) => restoreCart(organizationId, failedCart),
   });
 
   const [noteCartLine, setNoteCartLine] = useState<CartLine | null>(null);
@@ -345,6 +347,12 @@ export function PosView({
     () => setTabTarget(organizationId, null),
     [organizationId, setTabTarget],
   );
+  const hasNewTabItems = cartLines.length > 0;
+  const { addToTab } = checkout;
+  const leaveTab = useCallback(() => {
+    if (hasNewTabItems) addToTab(false);
+    exitTabMode();
+  }, [hasNewTabItems, addToTab, exitTabMode]);
   const tabActions = useOpenTabActions({
     organizationId,
     ticketBusiness,
@@ -372,7 +380,7 @@ export function PosView({
     tabTarget,
     isAddingToTab: checkout.isAddingToTab,
     onAddToTab: checkout.addToTab,
-    onExitTabMode: exitTabMode,
+    onExitTabMode: leaveTab,
     tabOrder,
     tabActions,
     canChangeTable: checkoutSettings.isTableServiceEnabled,

@@ -11,6 +11,7 @@ import type {
   KitchenTicketId,
   KitchenTicketStatus,
 } from "@/features/kitchen/types";
+import { formatQueueNumber } from "@/features/orders/queue-number";
 import { ItemAddonNames } from "@/features/product-addons/components/item-addon-names";
 import { cn } from "@/lib/utils";
 
@@ -58,6 +59,11 @@ function KitchenTicketCardComponent({
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="truncate font-semibold text-lg">
+            {ticket.queueNumber !== null && (
+              <span className="text-muted-foreground tabular-nums">
+                {formatQueueNumber(ticket.queueNumber)} ·{" "}
+              </span>
+            )}
             {ticket.customerName ?? "Sem nome"}
           </h3>
           <p

@@ -1,4 +1,4 @@
-import { ClipboardPlus, CreditCard, Printer, ShoppingCart } from "lucide-react";
+import { CreditCard, Printer, ShoppingCart } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -40,7 +40,7 @@ type CartPanelProps = {
   onQuickPayment: () => void;
   tabTarget: OrderTabTarget | null;
   isAddingToTab: boolean;
-  onAddToTab: (shouldPrint: boolean) => void;
+  onAddToTab: () => void;
   onExitTabMode: () => void;
   tabOrder: OrderDetails | null;
   tabActions: OpenTabActions;
@@ -147,28 +147,16 @@ export function CartPanel({
               canChangeTable={canChangeTable}
             />
           ) : tabTarget ? (
-            <>
-              <Button
-                type="button"
-                className="h-12 rounded-xl font-semibold text-base"
-                disabled={isEmpty}
-                isLoading={isAddingToTab}
-                onClick={() => onAddToTab(true)}
-              >
-                <Printer aria-hidden />
-                Adicionar e imprimir
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                className="h-12 rounded-xl border-primary font-semibold text-base text-primary hover:text-primary"
-                disabled={isEmpty || isAddingToTab}
-                onClick={() => onAddToTab(false)}
-              >
-                <ClipboardPlus aria-hidden />
-                Adicionar sem imprimir
-              </Button>
-            </>
+            <Button
+              type="button"
+              className="h-12 rounded-xl font-semibold text-base"
+              disabled={isEmpty}
+              isLoading={isAddingToTab}
+              onClick={() => onAddToTab()}
+            >
+              <Printer aria-hidden />
+              Imprimir
+            </Button>
           ) : (
             <>
               <Button

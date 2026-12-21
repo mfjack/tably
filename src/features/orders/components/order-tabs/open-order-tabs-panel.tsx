@@ -59,7 +59,11 @@ export function OpenOrderTabsPanel({
       }
       const order = openTabs?.find(({ id }) => id === orderId);
       if (order) {
-        onAddProducts({ orderId, customerName: order.customerName ?? "" });
+        onAddProducts({
+          orderId,
+          customerName: order.customerName ?? "",
+          queueNumber: order.queueNumber,
+        });
       }
     },
     [opensTabInPos, openTabs, onAddProducts],
@@ -71,6 +75,7 @@ export function OpenOrderTabsPanel({
     onAddProducts({
       orderId: selectedOrder.id,
       customerName: selectedOrder.customerName ?? "",
+      queueNumber: selectedOrder.queueNumber,
     });
   }
 

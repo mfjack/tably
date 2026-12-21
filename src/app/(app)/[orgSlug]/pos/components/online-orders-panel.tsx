@@ -72,9 +72,10 @@ export function OnlineOrdersPanel({
 
   function acceptOrder(order: PendingOnlineOrder) {
     acceptMutation.mutate(order.id, {
-      onSuccess: ({ customerName }) => {
+      onSuccess: ({ customerName, queueNumber }) => {
         printOrderTicket({
           business: ticketBusiness,
+          queueNumber,
           customerName,
           items: order.items.map((item) => ({
             name: item.name,

@@ -11,6 +11,7 @@ export type PaymentMethod = Database["public"]["Enums"]["payment_method"];
 export type PlacedOrder = {
   id: OrderId;
   number: number;
+  queueNumber: number | null;
   total: number;
 };
 
@@ -35,6 +36,7 @@ export type OrderPayment = {
 
 export type OrderDetails = {
   id: OrderId;
+  queueNumber: number | null;
   customerName: string | null;
   tableNumber: number | null;
   isTakeaway: boolean;
@@ -58,4 +60,5 @@ export type OrderDetails = {
 export type OrderTabTarget = {
   orderId: OrderId;
   customerName: string;
+  queueNumber?: number | null;
 };

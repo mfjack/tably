@@ -62,6 +62,7 @@ type CartState = {
     addonIds?: readonly string[],
   ) => void;
   setNote: (organizationId: OrganizationId, note: string) => void;
+  restoreCart: (organizationId: OrganizationId, cart: Cart) => void;
   addCartTab: (organizationId: OrganizationId, name: string) => void;
   renameCartTab: (
     organizationId: OrganizationId,
@@ -238,6 +239,24 @@ export const useCartStore = create<CartState>()(
           })),
         setNote: (organizationId, note) =>
           updateActiveCart(organizationId, (cart) => ({ ...cart, note })),
+        restoreCart: (organizationId, restoredCart) =>
+          updateCarts(organizationId, (carts) => {
+            const activeTab = carts.tabs.find(
+              (tab) => tab.id === carts.activeTabId,
+            );
+            if (activeTab && activeTab.items.length === 0) {
+              return {
+                ...carts,
+                tabs: carts.tabs.map((tab) =>
+                  tab.id === activeTab.id ? { ...tab, ...restoredCart } : tab,
+                ),
+              };
+            }
+            const nextNumber =
+              Math.max(0, ...carts.tabs.map((tab) => tab.number)) + 1;
+            const tab = { ...createCartTab(nextNumber), ...restoredCart };
+            return { tabs: [...carts.tabs, tab], activeTabId: tab.id };
+          }),
         addCartTab: (organizationId, name) =>
           updateCarts(organizationId, (carts) => {
             const [onlyTab] = carts.tabs;

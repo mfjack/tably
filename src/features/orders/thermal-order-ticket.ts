@@ -113,8 +113,19 @@ export function encodeOrderTicket(
   const columns = buildPriceColumns(encoder.columns);
 
   writeBusinessHeader(encoder, ticket.business);
+  encoder.rule();
+  if (ticket.queueNumber) {
+    encoder
+      .align("center")
+      .bold(true)
+      .size(1, 2)
+      .text(`PEDIDO ${ticket.queueNumber}`)
+      .newline()
+      .size(1, 1)
+      .bold(false)
+      .align("left");
+  }
   encoder
-    .rule()
     .text(`Data: ${format(ticket.createdAt, "dd/MM/yyyy, HH:mm")}`)
     .newline()
     .text("Cliente: ")

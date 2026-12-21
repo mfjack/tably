@@ -89,9 +89,16 @@ export async function placeOrder(
     await recordLoyaltyPurchase(data.order_id as OrderId, adjustments.loyalty);
   }
 
+  const { data: placedOrder } = await supabase
+    .from("orders")
+    .select("queue_number")
+    .eq("id", data.order_id)
+    .maybeSingle();
+
   return actionSuccess({
     id: data.order_id as OrderId,
     number: data.order_number,
+    queueNumber: placedOrder?.queue_number ?? null,
     total: data.order_total,
   });
 }

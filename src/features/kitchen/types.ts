@@ -25,6 +25,7 @@ export type KitchenTicket = {
   id: KitchenTicketId;
   orderId: OrderId;
   status: ActiveKitchenTicketStatus;
+  queueNumber: number | null;
   customerName: string | null;
   isTakeaway: boolean;
   takeawayFee: number;

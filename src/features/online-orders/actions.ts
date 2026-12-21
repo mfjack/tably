@@ -221,9 +221,16 @@ export async function acceptOnlineOrder(
     );
   }
 
+  const { data: acceptedOrder } = await supabase
+    .from("orders")
+    .select("queue_number")
+    .eq("id", data.order_id)
+    .maybeSingle();
+
   return actionSuccess({
     orderId: data.order_id as OrderId,
     customerName: data.customer_name,
+    queueNumber: acceptedOrder?.queue_number ?? null,
   });
 }
 

@@ -88,9 +88,9 @@ export function MobileCartSheet({
               setIsOpen(false);
               onQuickPayment();
             }}
-            onAddToTab={(shouldPrint) => {
+            onAddToTab={() => {
               setIsOpen(false);
-              onAddToTab(shouldPrint);
+              onAddToTab();
             }}
           />
         </SheetContent>

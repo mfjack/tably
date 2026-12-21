@@ -19,6 +19,7 @@ export function printKitchenTicket(
 
   printOrderTicket({
     business,
+    queueNumber: ticket.queueNumber,
     customerName: ticket.customerName ?? UNNAMED_CUSTOMER_LABEL,
     isTakeaway: ticket.isTakeaway,
     items: ticket.items.map((item) => ({

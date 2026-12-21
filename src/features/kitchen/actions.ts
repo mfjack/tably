@@ -27,7 +27,7 @@ import type {
 
 const KITCHEN_TICKET_COLUMNS = `
   id, order_id, status, note, is_addition, created_at, ready_at,
-  order:orders!inner(customer_name, is_takeaway, takeaway_fee, status),
+  order:orders!inner(queue_number, customer_name, is_takeaway, takeaway_fee, status),
   kitchen_ticket_items(id, product_name, quantity, unit_price, note, sort_order, addons)
 `;
 
@@ -46,6 +46,7 @@ type KitchenTicketRow = {
   created_at: string;
   ready_at: string | null;
   order: {
+    queue_number: number | null;
     customer_name: string | null;
     is_takeaway: boolean;
     takeaway_fee: number;
@@ -66,6 +67,7 @@ function toKitchenTicket(row: KitchenTicketRow): KitchenTicket {
     id: row.id as KitchenTicketId,
     orderId: row.order_id as OrderId,
     status: row.status,
+    queueNumber: row.order.queue_number,
     customerName: row.order.customer_name,
     isTakeaway: row.order.is_takeaway,
     takeawayFee: row.order.takeaway_fee,

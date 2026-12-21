@@ -1851,6 +1851,7 @@ export type Database = {
           paid_by: string | null
           paid_by_operator_name: string | null
           payment_method: Database["public"]["Enums"]["payment_method"] | null
+          queue_number: number | null
           service_fee_amount: number
           service_fee_percent: number | null
           status: Database["public"]["Enums"]["order_status"]
@@ -1885,6 +1886,7 @@ export type Database = {
           paid_by?: string | null
           paid_by_operator_name?: string | null
           payment_method?: Database["public"]["Enums"]["payment_method"] | null
+          queue_number?: number | null
           service_fee_amount?: number
           service_fee_percent?: number | null
           status: Database["public"]["Enums"]["order_status"]
@@ -1918,6 +1920,7 @@ export type Database = {
           paid_by?: string | null
           paid_by_operator_name?: string | null
           payment_method?: Database["public"]["Enums"]["payment_method"] | null
+          queue_number?: number | null
           service_fee_amount?: number
           service_fee_percent?: number | null
           status?: Database["public"]["Enums"]["order_status"]
@@ -2128,6 +2131,7 @@ export type Database = {
           is_takeaway_enabled: boolean
           kitchen_late_minutes: number
           last_order_number: number
+          last_queue_number: number
           menu_instagram: string | null
           menu_note: string | null
           menu_ordering_mode: string
@@ -2177,6 +2181,7 @@ export type Database = {
           is_takeaway_enabled?: boolean
           kitchen_late_minutes?: number
           last_order_number?: number
+          last_queue_number?: number
           menu_instagram?: string | null
           menu_note?: string | null
           menu_ordering_mode?: string
@@ -2223,6 +2228,7 @@ export type Database = {
           is_takeaway_enabled?: boolean
           kitchen_late_minutes?: number
           last_order_number?: number
+          last_queue_number?: number
           menu_instagram?: string | null
           menu_note?: string | null
           menu_ordering_mode?: string
@@ -4170,6 +4176,7 @@ export type Database = {
           is_takeaway_enabled: boolean
           kitchen_late_minutes: number
           last_order_number: number
+          last_queue_number: number
           menu_instagram: string | null
           menu_note: string | null
           menu_ordering_mode: string
@@ -4526,6 +4533,7 @@ export type Database = {
           paid_by: string | null
           paid_by_operator_name: string | null
           payment_method: Database["public"]["Enums"]["payment_method"] | null
+          queue_number: number | null
           service_fee_amount: number
           service_fee_percent: number | null
           status: Database["public"]["Enums"]["order_status"]

@@ -26,6 +26,7 @@ export function buildOrderDetailsTicket(
 
   return {
     business,
+    queueNumber: order.queueNumber,
     customerName: getOrderCustomerLabel(order),
     isTakeaway: order.isTakeaway,
     items: order.items.map((item) => ({

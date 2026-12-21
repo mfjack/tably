@@ -59,4 +59,5 @@ export type PublicOnlineOrder = {
 export type AcceptedOnlineOrder = {
   orderId: OrderId;
   customerName: string;
+  queueNumber: number | null;
 };

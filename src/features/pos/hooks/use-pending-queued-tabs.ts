@@ -57,6 +57,7 @@ function toPendingTab(queuedOrder: QueuedPlaceOrder): OrderDetails {
     cashierName: null,
     items,
     isPendingSync: true,
+    queueNumber: null,
   };
 }
 

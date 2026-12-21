@@ -26,6 +26,7 @@ export type OrderTicketPayment = {
 
 export type OrderTicket = {
   business: OrderTicketBusiness;
+  queueNumber?: number | null;
   customerName: string;
   isTakeaway?: boolean;
   items: readonly OrderTicketItem[];
@@ -55,6 +56,7 @@ export const TICKET_STYLES = `
   .totals { border-top-style: dashed; }
   .strong { font-weight: 700; }
   .customer { font-size: 15px; font-weight: 700; }
+  .queue-number { font-size: 16px; font-weight: 700; text-align: center; }
   .note { white-space: pre-wrap; }
   .item-note { font-size: 13px; padding-left: 12px; white-space: pre-wrap; }
   .item-addon { font-size: 13px; padding-left: 12px; }
@@ -144,6 +146,7 @@ function buildTicketHtml(ticket: OrderTicket): string {
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8" /><title>Pedido de ${escapeHtml(ticket.customerName)}</title><style>${TICKET_STYLES}</style></head><body>
     ${buildBusinessHeader(ticket.business)}
     <section>
+      ${ticket.queueNumber ? `<p class="queue-number">Pedido ${ticket.queueNumber}</p>` : ""}
       <p>Data: ${format(ticket.createdAt, "dd/MM/yyyy, HH:mm")}</p>
       <p>Cliente: <span class="customer">${escapeHtml(ticket.customerName)}</span></p>
       ${ticket.isTakeaway ? `<p class="takeaway">PARA LEVAR</p>` : ""}

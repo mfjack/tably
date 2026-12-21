@@ -88,12 +88,14 @@ type UsePosCheckoutOptions = {
   isKitchenEnabled: boolean;
   onOrderPlaced: (cartTabId: CartTabId | null) => void;
   onItemsAddedToTab: (cartTabId: CartTabId | null) => void;
+  onItemsAddFailed: (cart: Cart) => void;
 };
 
 type OrderPlacement = {
   total: number;
   isQueued: boolean;
   cartTabId: CartTabId | null;
+  queueNumber?: number | null;
 };
 
 type OrderSubmission = {
@@ -129,6 +131,7 @@ export function usePosCheckout({
   isKitchenEnabled,
   onOrderPlaced,
   onItemsAddedToTab,
+  onItemsAddFailed,
 }: UsePosCheckoutOptions) {
   const placeOrderMutation = usePlaceOrderMutation(organizationId);
   const addOrderItemsMutation = useAddOrderItemsMutation(organizationId);
@@ -236,6 +239,7 @@ export function usePosCheckout({
             total: placedOrder.total,
             isQueued: false,
             cartTabId: submittedTabId,
+            queueNumber: placedOrder.queueNumber,
           }),
         onError: (error) => {
           if (isNetworkError(error)) {
@@ -248,7 +252,7 @@ export function usePosCheckout({
     );
   }
 
-  function addToTab(shouldPrint: boolean) {
+  function addToTab(shouldPrint = true) {
     if (!tabTarget) return;
 
     const ticketItems = buildTicketItems();
@@ -260,6 +264,9 @@ export function usePosCheckout({
       useOfflineOrderQueue.getState();
     const pendingTabRequestId = tabTarget.orderId as string as OrderRequestId;
     const tabOrderId = syncedOrderIds[pendingTabRequestId] ?? tabTarget.orderId;
+    const isLeavingTab = !shouldPrint;
+    const submittedCart = cart;
+    if (isLeavingTab) onItemsAddedToTab(submittedTabId);
 
     function finishAddingToTab(placement: OrderPlacement) {
       if (!tabTarget) return;
@@ -271,6 +278,7 @@ export function usePosCheckout({
       if (!shouldPrint) return;
       printOrderTicket({
         business: ticketBusiness,
+        queueNumber: tabTarget.queueNumber,
         customerName: tabTarget.customerName,
         items: ticketItems,
         subtotal,
@@ -347,6 +355,7 @@ export function usePosCheckout({
             queueTabItems();
             return;
           }
+          if (isLeavingTab) onItemsAddFailed(submittedCart);
           toast.error(error.message);
         },
       },
@@ -359,6 +368,7 @@ export function usePosCheckout({
   ) {
     const ticketTakeawayFee = customer.isTakeaway ? takeawayFee : 0;
     const payments = payment?.payments;
+    const printTicket = buildKitchenOrderTicketPrinter(customer);
 
     submitOrder({
       input: {
@@ -372,6 +382,7 @@ export function usePosCheckout({
       customerName: customer.customerName,
       localTotal: payment?.total ?? subtotal + ticketTakeawayFee,
       onPlaced: (placement) => {
+        printTicket(placement.queueNumber ?? null);
         finishCheckout(placement);
         toast.success(
           payments
@@ -390,9 +401,9 @@ export function usePosCheckout({
     });
   }
 
-  function printKitchenOrderTicket(customer: OrderCustomerInput) {
+  function buildKitchenOrderTicketPrinter(customer: OrderCustomerInput) {
     const ticketTakeawayFee = customer.isTakeaway ? takeawayFee : 0;
-    printOrderTicket({
+    const ticket = {
       business: ticketBusiness,
       customerName: customer.customerName,
       isTakeaway: customer.isTakeaway,
@@ -402,11 +413,12 @@ export function usePosCheckout({
       total: subtotal + ticketTakeawayFee,
       note: cart.note.trim() || undefined,
       createdAt: new Date(),
-    });
+    };
+    return (queueNumber: number | null) =>
+      printOrderTicket({ ...ticket, queueNumber });
   }
 
   function confirmCustomer(customer: OrderCustomerInput) {
-    printKitchenOrderTicket(customer);
     setCheckoutStep({ step: "kitchen-payment", customer });
   }
 

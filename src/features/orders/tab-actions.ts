@@ -52,7 +52,7 @@ import type {
 } from "./types";
 
 const ORDER_DETAILS_COLUMNS = `
-  id, customer_name, table_number, is_takeaway, note, subtotal, takeaway_fee,
+  id, queue_number, customer_name, table_number, is_takeaway, note, subtotal, takeaway_fee,
   service_fee_amount, discount_amount, loyalty_reward_amount, total,
   created_at, paid_at, status,
   created_by_operator_name, paid_by_operator_name,
@@ -74,6 +74,7 @@ const DEFAULT_TIME_ZONE = "America/Sao_Paulo";
 
 type OrderDetailsRow = {
   id: string;
+  queue_number: number | null;
   status: string;
   customer_name: string | null;
   table_number: number | null;
@@ -143,6 +144,7 @@ function toOrderDetails(row: OrderDetailsRow): OrderDetails {
   return {
     isPendingSync: false,
     id: row.id as OrderId,
+    queueNumber: row.queue_number,
     customerName: row.customer_name,
     tableNumber: row.table_number,
     isTakeaway: row.is_takeaway,
