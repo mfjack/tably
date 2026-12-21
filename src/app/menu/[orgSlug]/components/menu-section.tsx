@@ -1,5 +1,9 @@
 import { Clover } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import {
+  CHRISTMAS_STRIPE_CLASS_NAME,
+  ChristmasHolly,
+} from "@/features/menu/components/christmas-decorations";
 import { formatMenuPrice } from "@/features/menu/format-menu-price";
 import type { PublicMenuSection } from "@/features/menu/types";
 import { cn } from "@/lib/utils";
@@ -11,20 +15,30 @@ type MenuSectionProps = {
   menuSlug: string;
   acceptsOrders: boolean;
   section: PublicMenuSection;
+  isFestive: boolean;
 };
 
 export function MenuSection({
   menuSlug,
   acceptsOrders,
   section,
+  isFestive,
 }: MenuSectionProps) {
   return (
     <section
       id={buildMenuSectionAnchor(section.id)}
       className="flex scroll-mt-20 flex-col gap-3"
     >
-      <h2 className="font-semibold text-xl tracking-tight">{section.name}</h2>
-      <ul className="flex flex-col divide-y overflow-hidden rounded-2xl border bg-card shadow-xs">
+      <h2 className="flex items-center gap-2 font-semibold text-xl tracking-tight">
+        {isFestive && <ChristmasHolly />}
+        {section.name}
+      </h2>
+      <ul
+        className={cn(
+          "flex flex-col divide-y overflow-hidden rounded-2xl border bg-card shadow-xs",
+          isFestive && CHRISTMAS_STRIPE_CLASS_NAME,
+        )}
+      >
         {section.items.map((item) => (
           <li
             key={item.id}

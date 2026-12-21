@@ -1,5 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { isChristmasSeason } from "@/features/menu/christmas-season";
+import {
+  ChristmasFooter,
+  ChristmasLights,
+  ChristmasTree,
+} from "@/features/menu/components/christmas-decorations";
 import { InstagramLink } from "@/features/menu/components/instagram-link";
 import { MenuNote } from "@/features/menu/components/menu-note";
 import {
@@ -38,12 +44,18 @@ export default async function PublicMenuPage({
   const acceptsOrders = menu.acceptsOrders || waiterOrganizationId !== null;
 
   const menuItems = menu.sections.flatMap((section) => section.items);
+  const isChristmas = isChristmasSeason(new Date());
 
   return (
     <main className="min-h-svh bg-background text-foreground">
       <div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 pt-10 pb-32 sm:px-6">
         <header className="flex flex-col items-center gap-2 text-center">
-          <h1 className="font-bold text-4xl tracking-tight">{menu.title}</h1>
+          {isChristmas && <ChristmasLights />}
+          <div className="flex items-end justify-center gap-3">
+            {isChristmas && <ChristmasTree />}
+            <h1 className="font-bold text-2xl tracking-tight">{menu.title}</h1>
+            {isChristmas && <ChristmasTree className="-scale-x-100" />}
+          </div>
           {menu.tagline && (
             <p className="max-w-md text-balance text-muted-foreground">
               {menu.tagline}
@@ -86,12 +98,14 @@ export default async function PublicMenuPage({
                 menuSlug={orgSlug}
                 acceptsOrders={acceptsOrders}
                 section={section}
+                isFestive={isChristmas}
               />
             ))}
           </div>
         )}
 
         {menu.note && <MenuNote note={menu.note} />}
+        {isChristmas && <ChristmasFooter />}
       </div>
       <MenuOrderBar
         menuSlug={orgSlug}
