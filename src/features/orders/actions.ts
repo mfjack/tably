@@ -40,8 +40,15 @@ export async function placeOrder(
     return actionFailure("Confira o pedido e tente novamente.");
   }
 
-  const { items, note, payments, adjustments, customer, sendToKitchen } =
-    parsedInput.data;
+  const {
+    items,
+    note,
+    payments,
+    adjustments,
+    customer,
+    sendToKitchen,
+    queueNumber,
+  } = parsedInput.data;
   const supabase = await createClient();
   if (!payments) {
     const { data: organization } = await supabase
@@ -73,6 +80,7 @@ export async function placeOrder(
       p_send_to_kitchen: sendToKitchen,
       p_request_id: parsedRequest.data?.requestId,
       p_placed_at: parsedRequest.data?.placedAt,
+      p_queue_number: queueNumber,
       ...(payments && adjustments
         ? toOrderAdjustmentsPayload(adjustments)
         : {}),
@@ -101,6 +109,39 @@ export async function placeOrder(
     queueNumber: placedOrder?.queue_number ?? null,
     total: data.order_total,
   });
+}
+
+export async function reserveOrderQueueNumber(
+  organizationId: OrganizationId,
+): Promise<ActionResult<number>> {
+  if (!(await hasModuleAccess(organizationId, "pos"))) {
+    return actionFailure(MODULE_ACCESS_DENIED_MESSAGE);
+  }
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("reserve_order_queue_number", {
+    p_organization_id: organizationId,
+  });
+  if (error || data === null) {
+    return actionFailure("Não foi possível reservar o número do pedido.");
+  }
+  return actionSuccess(data);
+}
+
+export async function releaseOrderQueueNumber(
+  organizationId: OrganizationId,
+  queueNumber: number,
+): Promise<ActionResult> {
+  if (!(await hasModuleAccess(organizationId, "pos"))) {
+    return actionFailure(MODULE_ACCESS_DENIED_MESSAGE);
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("release_order_queue_number", {
+    p_organization_id: organizationId,
+    p_queue_number: queueNumber,
+  });
+  if (error)
+    return actionFailure("Não foi possível liberar o número do pedido.");
+  return actionSuccess();
 }
 
 export async function isCustomerNameAvailable(

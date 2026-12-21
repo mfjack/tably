@@ -43,6 +43,7 @@ export const placeOrderSchema = z
     adjustments: orderAdjustmentsSchema.optional(),
     customer: orderCustomerSchema.optional(),
     sendToKitchen: z.boolean(),
+    queueNumber: z.number().int().positive().optional(),
   })
   .refine(
     ({ payments, adjustments }) =>

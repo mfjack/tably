@@ -4622,6 +4622,7 @@ export type Database = {
           p_payment_method?: Database["public"]["Enums"]["payment_method"]
           p_payments?: Json
           p_placed_at?: string
+          p_queue_number?: number
           p_request_id?: string
           p_send_to_kitchen?: boolean
         }
@@ -4718,6 +4719,10 @@ export type Database = {
         Args: { p_online_order_id: string }
         Returns: undefined
       }
+      release_order_queue_number: {
+        Args: { p_organization_id: string; p_queue_number: number }
+        Returns: undefined
+      }
       remove_credit_card_charges: {
         Args: { p_entry_id: string }
         Returns: undefined
@@ -4745,6 +4750,10 @@ export type Database = {
       report_subscription_payment: {
         Args: { p_organization_id: string }
         Returns: undefined
+      }
+      reserve_order_queue_number: {
+        Args: { p_organization_id: string }
+        Returns: number
       }
       reset_person_pin: { Args: { p_employee_id: string }; Returns: undefined }
       resolve_item_addons: {

@@ -8,6 +8,8 @@ import {
 import type { OrderSummaryData } from "@/features/orders/components/order-summary";
 import { useAddOrderItemsMutation } from "@/features/orders/hooks/use-add-order-items-mutation";
 import { usePlaceOrderMutation } from "@/features/orders/hooks/use-place-order-mutation";
+import { useReleaseOrderQueueNumberMutation } from "@/features/orders/hooks/use-release-order-queue-number-mutation";
+import { useReserveOrderQueueNumberMutation } from "@/features/orders/hooks/use-reserve-order-queue-number-mutation";
 import type { OrderAdjustmentsInput } from "@/features/orders/order-adjustments";
 import {
   getChangeMessage,
@@ -72,7 +74,11 @@ const GROUP_ORDER_ERROR_MESSAGE = "Não foi possível abrir a comanda.";
 export type CheckoutStep =
   | { step: "idle" }
   | { step: "customer" }
-  | { step: "kitchen-payment"; customer: OrderCustomerInput }
+  | {
+      step: "kitchen-payment";
+      customer: OrderCustomerInput;
+      queueNumber: number | null;
+    }
   | { step: "quick-payment" }
   | { step: "tab-name" };
 
@@ -135,6 +141,10 @@ export function usePosCheckout({
 }: UsePosCheckoutOptions) {
   const placeOrderMutation = usePlaceOrderMutation(organizationId);
   const addOrderItemsMutation = useAddOrderItemsMutation(organizationId);
+  const reserveQueueNumberMutation =
+    useReserveOrderQueueNumberMutation(organizationId);
+  const releaseQueueNumberMutation =
+    useReleaseOrderQueueNumberMutation(organizationId);
   const enqueueOrder = useOfflineOrderQueue((state) => state.enqueueOrder);
   const [checkoutStep, setCheckoutStep] = useState<CheckoutStep>({
     step: "idle",
@@ -364,11 +374,11 @@ export function usePosCheckout({
 
   function sendToKitchen(
     customer: OrderCustomerInput,
+    queueNumber: number | null,
     payment: OrderPaymentConfirmation | undefined,
   ) {
     const ticketTakeawayFee = customer.isTakeaway ? takeawayFee : 0;
     const payments = payment?.payments;
-    const printTicket = buildKitchenOrderTicketPrinter(customer);
 
     submitOrder({
       input: {
@@ -378,11 +388,11 @@ export function usePosCheckout({
         payments,
         adjustments: payment?.adjustments,
         sendToKitchen: true,
+        queueNumber: queueNumber ?? undefined,
       },
       customerName: customer.customerName,
       localTotal: payment?.total ?? subtotal + ticketTakeawayFee,
       onPlaced: (placement) => {
-        printTicket(placement.queueNumber ?? null);
         finishCheckout(placement);
         toast.success(
           payments
@@ -401,10 +411,14 @@ export function usePosCheckout({
     });
   }
 
-  function buildKitchenOrderTicketPrinter(customer: OrderCustomerInput) {
+  function printKitchenOrderTicket(
+    customer: OrderCustomerInput,
+    queueNumber: number | null,
+  ) {
     const ticketTakeawayFee = customer.isTakeaway ? takeawayFee : 0;
-    const ticket = {
+    printOrderTicket({
       business: ticketBusiness,
+      queueNumber,
       customerName: customer.customerName,
       isTakeaway: customer.isTakeaway,
       items: buildTicketItems(),
@@ -413,13 +427,13 @@ export function usePosCheckout({
       total: subtotal + ticketTakeawayFee,
       note: cart.note.trim() || undefined,
       createdAt: new Date(),
-    };
-    return (queueNumber: number | null) =>
-      printOrderTicket({ ...ticket, queueNumber });
+    });
   }
 
-  function confirmCustomer(customer: OrderCustomerInput) {
-    setCheckoutStep({ step: "kitchen-payment", customer });
+  async function confirmCustomer(customer: OrderCustomerInput) {
+    const queueNumber = await reserveQueueNumberMutation.mutateAsync();
+    printKitchenOrderTicket(customer, queueNumber);
+    setCheckoutStep({ step: "kitchen-payment", customer, queueNumber });
   }
 
   function confirmQuickPayment({
@@ -461,7 +475,7 @@ export function usePosCheckout({
   ) {
     const payment = { payments, adjustments, total };
     if (checkoutStep.step === "kitchen-payment") {
-      sendToKitchen(checkoutStep.customer, payment);
+      sendToKitchen(checkoutStep.customer, checkoutStep.queueNumber, payment);
       return;
     }
     confirmQuickPayment(payment);
@@ -545,9 +559,16 @@ export function usePosCheckout({
     });
   }
 
+  function cancelCheckout() {
+    if (checkoutStep.step === "kitchen-payment" && checkoutStep.queueNumber) {
+      releaseQueueNumberMutation.mutate(checkoutStep.queueNumber);
+    }
+    setCheckoutStep({ step: "idle" });
+  }
+
   function openKitchenTab() {
     if (checkoutStep.step !== "kitchen-payment") return;
-    sendToKitchen(checkoutStep.customer, undefined);
+    sendToKitchen(checkoutStep.customer, checkoutStep.queueNumber, undefined);
   }
 
   return {
@@ -566,6 +587,6 @@ export function usePosCheckout({
     confirmCustomer,
     confirmPayment,
     openKitchenTab,
-    cancelCheckout: () => setCheckoutStep({ step: "idle" }),
+    cancelCheckout,
   };
 }
