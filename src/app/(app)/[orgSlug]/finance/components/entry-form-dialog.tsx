@@ -16,9 +16,11 @@ import { FieldGroup, FieldSeparator } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { InsufficientBalanceNotice } from "@/features/finance/components/insufficient-balance-notice";
+import { PaymentDetailsFields } from "@/features/finance/components/payment-details-fields";
 import { MAX_FINANCIAL_DOCUMENT_SIZE_IN_MEGABYTES } from "@/features/finance/documents";
 import {
   getPaymentSubmitLabel,
+  isPaymentOutsideBalance,
   useBalanceCheck,
 } from "@/features/finance/hooks/use-balance-check";
 import { useCreateFinancialEntryMutation } from "@/features/finance/hooks/use-create-financial-entry-mutation";
@@ -139,9 +141,23 @@ export function EntryFormDialog({
     resolver: zodResolver(entrySchema),
     defaultValues: getEmptyValues("expense", today),
   });
-  const [repeat, isPaid, amount, installmentCount, currentBalance] = useWatch({
+  const [
+    repeat,
+    isPaid,
+    amount,
+    installmentCount,
+    currentBalance,
+    paymentMethod,
+  ] = useWatch({
     control: form.control,
-    name: ["repeat", "isPaid", "amount", "installmentCount", "currentBalance"],
+    name: [
+      "repeat",
+      "isPaid",
+      "amount",
+      "installmentCount",
+      "currentBalance",
+      "paymentMethod",
+    ],
   });
 
   const categoryOptions = useMemo(
@@ -183,6 +199,7 @@ export function EntryFormDialog({
     kind === "expense" &&
     !editingEntry &&
     isPaid &&
+    !isPaymentOutsideBalance(paymentMethod) &&
     balanceCheck.isShortOnBalance(amount);
   const isSubmitting =
     balanceCheck.isSavingBalance ||
@@ -379,6 +396,17 @@ export function EntryFormDialog({
                   />
                 )}
               </div>
+            )}
+            {isPaid && (
+              <PaymentDetailsFields
+                organizationId={organizationId}
+                control={form.control}
+                paymentMethodName="paymentMethod"
+                creditCardIdName="creditCardId"
+                cardInstallmentCountName="cardInstallmentCount"
+                paymentMethod={paymentMethod}
+                isCreditCardAllowed
+              />
             )}
             {isShortOnBalance && (
               <InsufficientBalanceNotice

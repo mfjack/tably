@@ -17,6 +17,7 @@ export type FinancialReserveMovementId = Brand<
   "FinancialReserveMovementId"
 >;
 export type FinancialTransferId = Brand<string, "FinancialTransferId">;
+export type CreditCardId = Brand<string, "CreditCardId">;
 
 export type FinancialAccountKind =
   Database["public"]["Enums"]["financial_account_kind"];
@@ -25,6 +26,8 @@ export type FinancialEntryKind =
 export type FinancialEntrySource =
   Database["public"]["Enums"]["financial_entry_source"];
 export type PaymentMethod = Database["public"]["Enums"]["payment_method"];
+export type ExpensePaymentMethod =
+  Database["public"]["Enums"]["expense_payment_method"];
 export type RecurrenceFrequency =
   Database["public"]["Enums"]["recurrence_frequency"];
 
@@ -55,6 +58,11 @@ export type FinancialEntry = {
   paidAt: string | null;
   paidRecordedAt: string | null;
   paidAmount: number | null;
+  paymentMethod: ExpensePaymentMethod | null;
+  creditCardId: CreditCardId | null;
+  creditCardName: string | null;
+  cardInstallmentCount: number | null;
+  invoiceClosingDate: string | null;
   recurrenceId: FinancialRecurrenceId | null;
   recurrenceFrequency: RecurrenceFrequency | null;
   recurrenceEndDate: string | null;
@@ -69,6 +77,23 @@ export type FinancialEntry = {
   source: FinancialEntrySource;
   purchasedItemCount: number;
   purchasedItems: PurchasedItem[];
+};
+
+export type CreditCard = {
+  id: CreditCardId;
+  name: string;
+  closingDay: number;
+  dueDay: number;
+  isArchived: boolean;
+};
+
+export type CreditCardCharge = {
+  entryId: FinancialEntryId;
+  description: string;
+  purchasedOn: string;
+  installmentNumber: number;
+  installmentCount: number;
+  amount: number;
 };
 
 export type PurchasedItem = {

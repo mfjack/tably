@@ -1,6 +1,7 @@
 import type {
   DreGroup,
   EntryStatus,
+  ExpensePaymentMethod,
   FinancialEntry,
   FinancialEntryKind,
   FinancialEntrySource,
@@ -81,6 +82,47 @@ const EDITABLE_ENTRY_SOURCES: readonly FinancialEntrySource[] = [
 
 export function isEditableEntrySource(source: FinancialEntrySource): boolean {
   return EDITABLE_ENTRY_SOURCES.includes(source);
+}
+
+export const EXPENSE_PAYMENT_METHOD_LABELS = {
+  pix: "Pix",
+  boleto: "Boleto",
+  debit_card: "Débito",
+  credit_card: "Crédito",
+  bank_transfer: "Transferência",
+  cash: "Dinheiro",
+} as const satisfies Record<ExpensePaymentMethod, string>;
+
+export function isCreditCardInvoice(
+  entry: Pick<FinancialEntry, "invoiceClosingDate">,
+): boolean {
+  return entry.invoiceClosingDate !== null;
+}
+
+export function isPaidWithCreditCard(
+  entry: Pick<FinancialEntry, "paymentMethod">,
+): boolean {
+  return entry.paymentMethod === "credit_card";
+}
+
+export function describeEntryPayment(
+  entry: Pick<
+    FinancialEntry,
+    "paymentMethod" | "creditCardName" | "cardInstallmentCount"
+  >,
+): string | null {
+  if (!entry.paymentMethod) return null;
+  const methodLabel = EXPENSE_PAYMENT_METHOD_LABELS[entry.paymentMethod];
+  if (entry.paymentMethod !== "credit_card") return methodLabel;
+  return [
+    methodLabel,
+    entry.creditCardName,
+    entry.cardInstallmentCount && entry.cardInstallmentCount > 1
+      ? `${entry.cardInstallmentCount}x`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 export const RESERVE_KIND_LABELS = {

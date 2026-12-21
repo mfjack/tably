@@ -26,7 +26,49 @@ import {
   type PayEntryInput,
   payEntrySchema,
 } from "./schemas";
-import type { FinancialCategoryId, FinancialEntryId } from "./types";
+import type {
+  CreditCardId,
+  FinancialCategoryId,
+  FinancialEntryId,
+} from "./types";
+
+type PaymentDetailsInput = Pick<
+  PayEntryInput,
+  "paymentMethod" | "creditCardId" | "cardInstallmentCount"
+>;
+
+function toPaymentDetailsValues(details: PaymentDetailsInput) {
+  const isCreditCard = details.paymentMethod === "credit_card";
+  return {
+    payment_method: details.paymentMethod ?? null,
+    credit_card_id: isCreditCard
+      ? (fromSelectFieldValue<CreditCardId>(details.creditCardId) ?? null)
+      : null,
+    card_installment_count: isCreditCard
+      ? (details.cardInstallmentCount ?? 1)
+      : null,
+  };
+}
+
+async function isValidCreditCard(
+  organizationId: OrganizationId,
+  details: PaymentDetailsInput,
+) {
+  if (details.paymentMethod !== "credit_card") return true;
+  const creditCardId = fromSelectFieldValue<CreditCardId>(details.creditCardId);
+  if (!creditCardId) return false;
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("credit_cards")
+    .select("id")
+    .eq("id", creditCardId)
+    .eq("organization_id", organizationId)
+    .eq("is_archived", false)
+    .maybeSingle();
+  return data !== null;
+}
+
+const INVALID_CREDIT_CARD_MESSAGE = "Escolha um cartão cadastrado.";
 
 function toEntryValues(input: EntryInput) {
   return {
@@ -55,11 +97,18 @@ export async function createFinancialEntry(
   }
 
   const entry = parsedInput.data;
+  if (entry.isPaid && !(await isValidCreditCard(organizationId, entry))) {
+    return actionFailure(INVALID_CREDIT_CARD_MESSAGE);
+  }
   const accountId = await getDefaultAccountId(organizationId);
   if (!accountId) return actionFailure("Não foi possível salvar o lançamento.");
   const values = { ...toEntryValues(entry), account_id: accountId };
   const payment = entry.isPaid
-    ? { paid_at: entry.paidAt, paid_amount: entry.amount }
+    ? {
+        paid_at: entry.paidAt,
+        paid_amount: entry.amount,
+        ...toPaymentDetailsValues(entry),
+      }
     : { paid_at: null, paid_amount: null };
   const supabase = await createClient();
 
@@ -396,17 +445,41 @@ export async function payFinancialEntry(
     return actionFailure("Confira os campos e tente novamente.");
   }
 
+  const payment = parsedInput.data;
+  if (!(await isValidCreditCard(organizationId, payment))) {
+    return actionFailure(INVALID_CREDIT_CARD_MESSAGE);
+  }
+
   const accountId = await getDefaultAccountId(organizationId);
   if (!accountId)
     return actionFailure("Não foi possível registrar o pagamento.");
 
   const supabase = await createClient();
+  const { data: currentEntry, error: currentError } = await supabase
+    .from("financial_entries")
+    .select("kind, invoice_closing_date")
+    .eq("id", entryId)
+    .eq("organization_id", organizationId)
+    .single();
+
+  if (currentError)
+    return databaseFailure("Lançamento não encontrado.", currentError);
+  if (
+    payment.paymentMethod === "credit_card" &&
+    (currentEntry.kind !== "expense" || currentEntry.invoice_closing_date)
+  ) {
+    return actionFailure("A fatura não pode ser paga com cartão de crédito.");
+  }
+
   const { error } = await supabase
     .from("financial_entries")
     .update({
-      paid_at: parsedInput.data.paidAt,
-      paid_amount: parsedInput.data.paidAmount,
+      paid_at: payment.paidAt,
+      paid_amount: payment.paidAmount,
       account_id: accountId,
+      ...(currentEntry.kind === "expense"
+        ? toPaymentDetailsValues(payment)
+        : {}),
     })
     .eq("id", entryId)
     .eq("organization_id", organizationId);

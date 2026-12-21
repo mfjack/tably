@@ -12,9 +12,11 @@ import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
 import {
   getPaymentSubmitLabel,
+  isPaymentOutsideBalance,
   useBalanceCheck,
 } from "@/features/finance/hooks/use-balance-check";
 import { usePayFinancialEntryMutation } from "@/features/finance/hooks/use-pay-financial-entry-mutation";
+import { isCreditCardInvoice } from "@/features/finance/labels";
 import { type PayEntryInput, payEntrySchema } from "@/features/finance/schemas";
 import type { FinancialEntry } from "@/features/finance/types";
 import { getUnitSymbol } from "@/features/ingredients/measure-units";
@@ -22,6 +24,7 @@ import type { OrganizationId } from "@/features/organizations/types";
 import { copyToClipboard } from "@/lib/copy-to-clipboard";
 import { formatCurrency, formatDateKey, formatQuantity } from "@/lib/format";
 import { InsufficientBalanceNotice } from "./insufficient-balance-notice";
+import { PaymentDetailsFields } from "./payment-details-fields";
 
 export type PayableEntry = Pick<
   FinancialEntry,
@@ -33,6 +36,7 @@ export type PayableEntry = Pick<
   | "notes"
   | "supplierName"
   | "purchasedItems"
+  | "invoiceClosingDate"
 >;
 
 type PayEntryDialogProps = {
@@ -54,12 +58,14 @@ export function PayEntryDialog({
     resolver: zodResolver(payEntrySchema),
   });
   const isExpense = entry?.kind === "expense";
-  const [paidAmount, currentBalance] = useWatch({
+  const [paidAmount, currentBalance, paymentMethod] = useWatch({
     control: form.control,
-    name: ["paidAmount", "currentBalance"],
+    name: ["paidAmount", "currentBalance", "paymentMethod"],
   });
   const isShortOnBalance =
-    isExpense && balanceCheck.isShortOnBalance(paidAmount);
+    isExpense &&
+    !isPaymentOutsideBalance(paymentMethod) &&
+    balanceCheck.isShortOnBalance(paidAmount);
 
   useEffect(() => {
     if (!entry) return;
@@ -189,6 +195,17 @@ export function PayEntryDialog({
             format="currency"
           />
         </div>
+        {entry && isExpense && (
+          <PaymentDetailsFields
+            organizationId={organizationId}
+            control={form.control}
+            paymentMethodName="paymentMethod"
+            creditCardIdName="creditCardId"
+            cardInstallmentCountName="cardInstallmentCount"
+            paymentMethod={paymentMethod}
+            isCreditCardAllowed={!isCreditCardInvoice(entry)}
+          />
+        )}
         {isShortOnBalance && (
           <InsufficientBalanceNotice
             control={form.control}

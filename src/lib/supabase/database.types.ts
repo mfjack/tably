@@ -282,6 +282,101 @@ export type Database = {
           },
         ]
       }
+      credit_card_charges: {
+        Row: {
+          amount: number
+          closing_date: string
+          credit_card_id: string
+          entry_id: string
+          id: string
+          installment_number: number
+          organization_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          closing_date: string
+          credit_card_id: string
+          entry_id: string
+          id?: string
+          installment_number: number
+          organization_id: string
+        }
+        Update: {
+          amount?: number
+          closing_date?: string
+          credit_card_id?: string
+          entry_id?: string
+          id?: string
+          installment_number?: number
+          organization_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credit_card_charges_credit_card_id_fkey"
+            columns: ["credit_card_id"]
+            isOneToOne: false
+            referencedRelation: "credit_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_card_charges_entry_id_fkey"
+            columns: ["entry_id"]
+            isOneToOne: false
+            referencedRelation: "financial_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_card_charges_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      credit_cards: {
+        Row: {
+          closing_day: number
+          created_at: string
+          due_day: number
+          id: string
+          is_archived: boolean
+          name: string
+          organization_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          closing_day: number
+          created_at?: string
+          due_day: number
+          id?: string
+          is_archived?: boolean
+          name: string
+          organization_id: string
+          updated_at?: string
+        }
+        Update: {
+          closing_day?: number
+          created_at?: string
+          due_day?: number
+          id?: string
+          is_archived?: boolean
+          name?: string
+          organization_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credit_cards_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customer_accounts: {
         Row: {
           archived_at: string | null
@@ -611,16 +706,19 @@ export type Database = {
           account_id: string | null
           amount: number
           barcode: string | null
+          card_installment_count: number | null
           category_id: string | null
           counts_in_balance: boolean
           created_at: string
           created_by_name: string | null
+          credit_card_id: string | null
           description: string
           due_date: string
           id: string
           installment_count: number | null
           installment_group_id: string | null
           installment_number: number | null
+          invoice_closing_date: string | null
           kind: Database["public"]["Enums"]["financial_entry_kind"]
           notes: string | null
           organization_id: string
@@ -628,6 +726,9 @@ export type Database = {
           paid_at: string | null
           paid_by_name: string | null
           paid_recorded_at: string | null
+          payment_method:
+            | Database["public"]["Enums"]["expense_payment_method"]
+            | null
           recurrence_id: string | null
           source: Database["public"]["Enums"]["financial_entry_source"]
           source_date: string | null
@@ -640,16 +741,19 @@ export type Database = {
           account_id?: string | null
           amount: number
           barcode?: string | null
+          card_installment_count?: number | null
           category_id?: string | null
           counts_in_balance?: boolean
           created_at?: string
           created_by_name?: string | null
+          credit_card_id?: string | null
           description: string
           due_date: string
           id?: string
           installment_count?: number | null
           installment_group_id?: string | null
           installment_number?: number | null
+          invoice_closing_date?: string | null
           kind: Database["public"]["Enums"]["financial_entry_kind"]
           notes?: string | null
           organization_id: string
@@ -657,6 +761,9 @@ export type Database = {
           paid_at?: string | null
           paid_by_name?: string | null
           paid_recorded_at?: string | null
+          payment_method?:
+            | Database["public"]["Enums"]["expense_payment_method"]
+            | null
           recurrence_id?: string | null
           source?: Database["public"]["Enums"]["financial_entry_source"]
           source_date?: string | null
@@ -668,16 +775,19 @@ export type Database = {
           account_id?: string | null
           amount?: number
           barcode?: string | null
+          card_installment_count?: number | null
           category_id?: string | null
           counts_in_balance?: boolean
           created_at?: string
           created_by_name?: string | null
+          credit_card_id?: string | null
           description?: string
           due_date?: string
           id?: string
           installment_count?: number | null
           installment_group_id?: string | null
           installment_number?: number | null
+          invoice_closing_date?: string | null
           kind?: Database["public"]["Enums"]["financial_entry_kind"]
           notes?: string | null
           organization_id?: string
@@ -685,6 +795,9 @@ export type Database = {
           paid_at?: string | null
           paid_by_name?: string | null
           paid_recorded_at?: string | null
+          payment_method?:
+            | Database["public"]["Enums"]["expense_payment_method"]
+            | null
           recurrence_id?: string | null
           source?: Database["public"]["Enums"]["financial_entry_source"]
           source_date?: string | null
@@ -706,6 +819,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "financial_categories"
             referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "financial_entries_credit_card_id_fkey"
+            columns: ["credit_card_id"]
+            isOneToOne: false
+            referencedRelation: "credit_cards"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "financial_entries_organization_id_fkey"
@@ -4169,6 +4289,18 @@ export type Database = {
         Args: { p_organization_id: string; p_today: string }
         Returns: number
       }
+      get_credit_card_closing_date: {
+        Args: { p_closing_day: number; p_purchased_on: string }
+        Returns: string
+      }
+      get_credit_card_closing_in_month: {
+        Args: { p_closing_day: number; p_month: string }
+        Returns: string
+      }
+      get_credit_card_due_date: {
+        Args: { p_closing_date: string; p_due_day: number }
+        Returns: string
+      }
       get_financial_account_balance: {
         Args: { p_account_id: string; p_today: string }
         Returns: number
@@ -4578,6 +4710,10 @@ export type Database = {
         Args: { p_online_order_id: string }
         Returns: undefined
       }
+      remove_credit_card_charges: {
+        Args: { p_entry_id: string }
+        Returns: undefined
+      }
       remove_member: {
         Args: { p_organization_id: string; p_user_id: string }
         Returns: undefined
@@ -4736,6 +4872,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      sync_credit_card_invoice: {
+        Args: { p_closing_date: string; p_credit_card_id: string }
+        Returns: undefined
+      }
       sync_financial_recurrences: {
         Args: { p_organization_id: string; p_until: string }
         Returns: undefined
@@ -4842,6 +4982,13 @@ export type Database = {
         | "financial"
         | "investment"
       employment_type: "clt" | "apprentice" | "intern"
+      expense_payment_method:
+        | "pix"
+        | "boleto"
+        | "debit_card"
+        | "credit_card"
+        | "bank_transfer"
+        | "cash"
       financial_account_kind:
         | "cash"
         | "bank"
@@ -5099,6 +5246,14 @@ export const Constants = {
         "investment",
       ],
       employment_type: ["clt", "apprentice", "intern"],
+      expense_payment_method: [
+        "pix",
+        "boleto",
+        "debit_card",
+        "credit_card",
+        "bank_transfer",
+        "cash",
+      ],
       financial_account_kind: [
         "cash",
         "bank",

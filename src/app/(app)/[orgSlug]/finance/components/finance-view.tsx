@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  CreditCard,
   FileSpreadsheet,
   FileUp,
   MoreHorizontal,
@@ -39,6 +40,7 @@ import { PageHeader } from "../../components/page-header";
 import { DEFAULT_FINANCE_TAB, parseFinanceTab } from "../finance-search-params";
 import { AnalysisPanel } from "./analysis-panel";
 import { CategoriesDialog } from "./categories-dialog";
+import { CreditCardsDialog } from "./credit-cards-dialog";
 import { DeleteEntryDialog } from "./delete-entry-dialog";
 import { EntryFormDialog, type EntryFormState } from "./entry-form-dialog";
 import { FinanceImportDialog } from "./finance-import-dialog";
@@ -46,7 +48,12 @@ import { FinanceOverview } from "./finance-overview";
 import { IncomeStatementPanel } from "./income-statement-panel";
 import { ReservesPanel } from "./reserves-panel";
 
-type OpenDialog = "none" | "categories" | "opening-balance" | "import";
+type OpenDialog =
+  | "none"
+  | "categories"
+  | "credit-cards"
+  | "opening-balance"
+  | "import";
 
 type PaymentState = { entry: FinancialEntry; today: string } | null;
 
@@ -170,6 +177,10 @@ export function FinanceView({
                   <Tags aria-hidden />
                   Categorias
                 </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setOpenDialog("credit-cards")}>
+                  <CreditCard aria-hidden />
+                  Cartões
+                </DropdownMenuItem>
                 <DropdownMenuItem
                   disabled={!overviewQuery.data || isExporting}
                   onClick={() => void exportMonth()}
@@ -271,6 +282,11 @@ export function FinanceView({
         organizationId={organizationId}
         isOpen={openDialog === "categories"}
         categories={categories}
+        onClose={() => setOpenDialog("none")}
+      />
+      <CreditCardsDialog
+        organizationId={organizationId}
+        isOpen={openDialog === "credit-cards"}
         onClose={() => setOpenDialog("none")}
       />
       <OpeningBalanceDialog

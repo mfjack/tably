@@ -3,6 +3,7 @@
 import { format } from "date-fns";
 import {
   Copy,
+  CreditCard,
   MessageSquareText,
   MoreHorizontal,
   PackageMinus,
@@ -26,8 +27,10 @@ import {
 import { useOpenFinancialAttachment } from "@/features/finance/hooks/use-open-financial-attachment";
 import { useUndoFinancialEntryPaymentMutation } from "@/features/finance/hooks/use-undo-financial-entry-payment-mutation";
 import {
+  describeEntryPayment,
   getEntryStatus,
   getEntryStatusLabel,
+  isCreditCardInvoice,
   isEditableEntrySource,
   RECURRENCE_FREQUENCY_LABELS,
 } from "@/features/finance/labels";
@@ -71,6 +74,7 @@ type EntryRowProps = {
   onPay: (entry: FinancialEntry) => void;
   onEdit: (entry: FinancialEntry) => void;
   onDelete: (entry: FinancialEntry) => void;
+  onOpenInvoice: (entry: FinancialEntry) => void;
 };
 
 export function EntryRow({
@@ -80,10 +84,13 @@ export function EntryRow({
   onPay,
   onEdit,
   onDelete,
+  onOpenInvoice,
 }: EntryRowProps) {
   const status = getEntryStatus(entry, today);
   const isExpense = entry.kind === "expense";
-  const isEditable = isEditableEntrySource(entry.source);
+  const isInvoice = isCreditCardInvoice(entry);
+  const isEditable = isEditableEntrySource(entry.source) && !isInvoice;
+  const paymentDescription = describeEntryPayment(entry);
   const [isAttachmentsOpen, setIsAttachmentsOpen] = useState(false);
   const attachmentCount = entry.attachments.length;
   const firstAttachment = entry.attachments[0];
@@ -112,12 +119,16 @@ export function EntryRow({
         isEditable && "transition-colors hover:bg-muted/40",
       )}
     >
-      {isEditable && (
+      {(isEditable || isInvoice) && (
         <button
           type="button"
-          aria-label={`Editar ${entry.description}`}
+          aria-label={
+            isInvoice
+              ? `Ver compras da ${entry.description}`
+              : `Editar ${entry.description}`
+          }
           className="absolute inset-0 outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-inset"
-          onClick={() => onEdit(entry)}
+          onClick={() => (isInvoice ? onOpenInvoice(entry) : onEdit(entry))}
         />
       )}
       <div
@@ -193,6 +204,7 @@ export function EntryRow({
           <span className="text-muted-foreground text-xs">
             {isExpense ? "Paga" : "Recebida"} em {formatDateKey(entry.paidAt)}
             {getPaidTime(entry) && ` às ${getPaidTime(entry)}`}
+            {paymentDescription ? ` · ${paymentDescription}` : ""}
             {entry.paidByName ? ` · ${entry.paidByName}` : ""}
           </span>
         )}
@@ -243,6 +255,12 @@ export function EntryRow({
                 Editar
               </DropdownMenuItem>
             )}
+            {isInvoice && (
+              <DropdownMenuItem onClick={() => onOpenInvoice(entry)}>
+                <CreditCard aria-hidden />
+                Ver compras da fatura
+              </DropdownMenuItem>
+            )}
             {entry.digitableLine && (
               <DropdownMenuItem onClick={copyDigitableLine}>
                 <Copy aria-hidden />
@@ -272,14 +290,18 @@ export function EntryRow({
               <Paperclip aria-hidden />
               Anexos{attachmentCount > 0 ? ` (${attachmentCount})` : ""}
             </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              variant="destructive"
-              onClick={() => onDelete(entry)}
-            >
-              <Trash2 aria-hidden />
-              Excluir
-            </DropdownMenuItem>
+            {!isInvoice && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  variant="destructive"
+                  onClick={() => onDelete(entry)}
+                >
+                  <Trash2 aria-hidden />
+                  Excluir
+                </DropdownMenuItem>
+              </>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
         <EntryAttachmentsDialog

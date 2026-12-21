@@ -1,7 +1,14 @@
 import { toast } from "sonner";
 import type { OrganizationId } from "@/features/organizations/types";
+import type { ExpensePaymentMethod } from "../types";
 import { useFinancialOverviewQuery } from "./use-financial-overview-query";
 import { useSaveOpeningBalanceMutation } from "./use-save-opening-balance-mutation";
+
+export function isPaymentOutsideBalance(
+  paymentMethod: ExpensePaymentMethod | undefined,
+) {
+  return paymentMethod === "credit_card" || paymentMethod === "cash";
+}
 
 export function getPaymentSubmitLabel(
   isShortOnBalance: boolean,

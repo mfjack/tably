@@ -9,6 +9,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useFinancialOverviewQuery } from "@/features/finance/hooks/use-financial-overview-query";
+import { isPaidWithCreditCard } from "@/features/finance/labels";
 import type {
   EntryTotals,
   FinancialEntry,
@@ -19,6 +20,7 @@ import { formatCurrency } from "@/lib/format";
 import { formatTimeAgo } from "@/lib/format-date";
 import { includesSearch, normalizeText } from "@/lib/search";
 import { cn } from "@/lib/utils";
+import { CreditCardInvoiceDialog } from "./credit-card-invoice-dialog";
 import { EntryRow } from "./entry-row";
 
 type FinanceOverviewProps = {
@@ -73,10 +75,9 @@ function sumOpenAmounts(entries: readonly FinancialEntry[]) {
 }
 
 function sumPaidAmounts(entries: readonly FinancialEntry[]) {
-  return entries.reduce(
-    (total, entry) => total + (entry.paidAmount ?? entry.amount),
-    0,
-  );
+  return entries
+    .filter((entry) => !isPaidWithCreditCard(entry))
+    .reduce((total, entry) => total + (entry.paidAmount ?? entry.amount), 0);
 }
 
 function describeBalance({
@@ -121,6 +122,7 @@ export function FinanceOverview({
 }: FinanceOverviewProps) {
   const [isPaidListOpen, setIsPaidListOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [openInvoice, setOpenInvoice] = useState<FinancialEntry | null>(null);
   const overviewQuery = useFinancialOverviewQuery(organizationId, monthKey);
   const overview = overviewQuery.data;
 
@@ -159,6 +161,7 @@ export function FinanceOverview({
     onPay,
     onEdit,
     onDelete,
+    onOpenInvoice: setOpenInvoice,
   };
 
   return (
@@ -274,6 +277,11 @@ export function FinanceOverview({
           </div>
         )}
       </section>
+      <CreditCardInvoiceDialog
+        organizationId={organizationId}
+        invoice={openInvoice}
+        onClose={() => setOpenInvoice(null)}
+      />
     </div>
   );
 }
@@ -284,6 +292,7 @@ type EntryListProps = Pick<
 > & {
   entries: FinancialEntry[];
   today: string;
+  onOpenInvoice: (entry: FinancialEntry) => void;
 };
 
 type EntryGroupProps = EntryListProps & {
@@ -329,6 +338,7 @@ function EntryList({
   onPay,
   onEdit,
   onDelete,
+  onOpenInvoice,
 }: EntryListProps) {
   return (
     <ul className="flex flex-col divide-y rounded-2xl border bg-card">
@@ -341,6 +351,7 @@ function EntryList({
           onPay={(entryToPay) => onPay(entryToPay, today)}
           onEdit={onEdit}
           onDelete={onDelete}
+          onOpenInvoice={onOpenInvoice}
         />
       ))}
     </ul>

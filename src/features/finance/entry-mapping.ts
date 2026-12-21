@@ -1,6 +1,7 @@
 import type { MeasureUnit } from "@/features/ingredients/types";
 import type { SupplierId } from "@/features/suppliers/types";
 import type {
+  CreditCardId,
   FinancialAccountId,
   FinancialCategoryId,
   FinancialEntry,
@@ -15,7 +16,7 @@ export const PURCHASE_ORDER_SOURCE_PREFIX = "purchase-order:";
 export const INVOICE_SOURCE_PREFIX = "nfe:";
 
 export const ENTRY_COLUMNS =
-  "id, kind, description, amount, due_date, category_id, supplier_id, account_id, paid_at, paid_amount, paid_recorded_at, recurrence_id, installment_group_id, installment_number, installment_count, barcode, notes, created_by_name, paid_by_name, source, category:financial_categories(name), supplier:suppliers(name), account:financial_accounts(name), recurrence:financial_recurrences(frequency, end_date), attachments:financial_entry_attachments(id, path, file_name, created_at), source_key, stock_entries(quantity, total_cost, ingredient:ingredients(name, unit))";
+  "id, kind, description, amount, due_date, category_id, supplier_id, account_id, paid_at, paid_amount, paid_recorded_at, payment_method, credit_card_id, card_installment_count, invoice_closing_date, credit_card:credit_cards(name), recurrence_id, installment_group_id, installment_number, installment_count, barcode, notes, created_by_name, paid_by_name, source, category:financial_categories(name), supplier:suppliers(name), account:financial_accounts(name), recurrence:financial_recurrences(frequency, end_date), attachments:financial_entry_attachments(id, path, file_name, created_at), source_key, stock_entries(quantity, total_cost, ingredient:ingredients(name, unit))";
 
 export type EntryRow = {
   id: string;
@@ -28,6 +29,11 @@ export type EntryRow = {
   account_id: string | null;
   paid_at: string | null;
   paid_amount: number | null;
+  payment_method: FinancialEntry["paymentMethod"];
+  credit_card_id: string | null;
+  card_installment_count: number | null;
+  invoice_closing_date: string | null;
+  credit_card: { name: string } | null;
   recurrence_id: string | null;
   installment_group_id: string | null;
   installment_number: number | null;
@@ -75,6 +81,11 @@ export function toFinancialEntry(row: EntryRow): FinancialEntry {
     paidAt: row.paid_at,
     paidRecordedAt: row.paid_recorded_at,
     paidAmount: row.paid_amount,
+    paymentMethod: row.payment_method,
+    creditCardId: row.credit_card_id as CreditCardId | null,
+    creditCardName: row.credit_card?.name ?? null,
+    cardInstallmentCount: row.card_installment_count,
+    invoiceClosingDate: row.invoice_closing_date,
     recurrenceId: row.recurrence_id as FinancialRecurrenceId | null,
     recurrenceFrequency: row.recurrence?.frequency ?? null,
     recurrenceEndDate: row.recurrence?.end_date ?? null,

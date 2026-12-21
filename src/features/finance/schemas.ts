@@ -17,6 +17,38 @@ const moneySchema = z
   .number({ error: "Informe o valor." })
   .positive("Informe o valor.");
 
+const MAX_CARD_INSTALLMENTS = 24;
+
+const paymentDetailsShape = {
+  paymentMethod: z
+    .enum(Constants.public.Enums.expense_payment_method)
+    .optional(),
+  creditCardId: z.string().optional(),
+  cardInstallmentCount: z
+    .number()
+    .int("Parcelas inválidas.")
+    .min(1, "No mínimo 1 parcela.")
+    .max(MAX_CARD_INSTALLMENTS, `No máximo ${MAX_CARD_INSTALLMENTS} parcelas.`)
+    .optional(),
+};
+
+type PaymentDetails = {
+  paymentMethod?: (typeof Constants.public.Enums.expense_payment_method)[number];
+  creditCardId?: string;
+};
+
+function hasCreditCardWhenNeeded(details: PaymentDetails) {
+  return (
+    details.paymentMethod !== "credit_card" ||
+    (details.creditCardId !== undefined && details.creditCardId !== "")
+  );
+}
+
+const CREDIT_CARD_REQUIRED = {
+  message: "Escolha o cartão.",
+  path: ["creditCardId"],
+};
+
 const ENTRY_REPEAT_OPTIONS = ["none", "installments", "recurring"] as const;
 
 export const ENTRY_EDIT_SCOPES = ["single", "following"] as const;
@@ -58,6 +90,7 @@ export const entrySchema = z
     isPaid: z.boolean(),
     paidAt: optionalDateSchema,
     currentBalance: z.number().optional(),
+    ...paymentDetailsShape,
   })
   .refine(
     (entry) => entry.repeat !== "installments" || entry.installmentCount,
@@ -80,16 +113,22 @@ export const entrySchema = z
   .refine((entry) => !entry.isPaid || entry.paidAt !== "", {
     message: "Informe a data do pagamento.",
     path: ["paidAt"],
-  });
+  })
+  .refine(
+    (entry) => !entry.isPaid || hasCreditCardWhenNeeded(entry),
+    CREDIT_CARD_REQUIRED,
+  );
 
 export type EntryInput = z.infer<typeof entrySchema>;
 
-export const payEntrySchema = z.object({
-  paidAt: dateSchema("Informe a data."),
-
-  paidAmount: moneySchema,
-  currentBalance: z.number().optional(),
-});
+export const payEntrySchema = z
+  .object({
+    paidAt: dateSchema("Informe a data."),
+    paidAmount: moneySchema,
+    currentBalance: z.number().optional(),
+    ...paymentDetailsShape,
+  })
+  .refine(hasCreditCardWhenNeeded, CREDIT_CARD_REQUIRED);
 
 export type PayEntryInput = z.infer<typeof payEntrySchema>;
 
@@ -155,3 +194,25 @@ export const reserveMovementSchema = z
   });
 
 export type ReserveMovementInput = z.infer<typeof reserveMovementSchema>;
+
+export const creditCardSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, "Informe o nome do cartão.")
+    .max(40, "Nome muito longo.")
+    .transform(toTitleCase),
+  closingDay: z
+    .number({ error: "Informe o dia." })
+    .int("Dia inválido.")
+    .min(1, "Dia inválido.")
+    .max(31, "Dia inválido."),
+  dueDay: z
+    .number({ error: "Informe o dia." })
+    .int("Dia inválido.")
+    .min(1, "Dia inválido.")
+    .max(31, "Dia inválido."),
+});
+
+export type CreditCardInput = z.input<typeof creditCardSchema>;
+export type CreditCardOutput = z.output<typeof creditCardSchema>;
