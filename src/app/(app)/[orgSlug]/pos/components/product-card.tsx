@@ -68,7 +68,7 @@ function ProductCardComponent({
           "border-primary bg-primary/5",
         isStocked && "border-emerald-500/20 bg-emerald-500/3",
         isLow && "border-amber-500/20 bg-amber-500/3",
-        isOut && "border-destructive/20 bg-destructive/3",
+        isOut && "border-destructive/35 bg-destructive/6",
       )}
     >
       <button
@@ -86,7 +86,7 @@ function ProductCardComponent({
           "pointer-events-none relative flex aspect-video items-center justify-center overflow-hidden rounded-lg bg-foreground/5 text-muted-foreground/70",
           isStocked && "bg-emerald-500/5",
           isLow && "bg-amber-500/5",
-          isOut && "bg-destructive/5",
+          isOut && "bg-destructive/10",
         )}
       >
         {product.imageUrl ? (
