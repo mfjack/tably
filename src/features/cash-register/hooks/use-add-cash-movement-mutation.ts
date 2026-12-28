@@ -5,6 +5,7 @@ import { unwrapActionResult } from "@/lib/action-result";
 import { addCashMovement } from "../actions";
 import type { CashMovementInput } from "../schemas";
 import type { CashMovementKind } from "../types";
+import { getCashSessionsQueryKeyPrefix } from "./use-cash-sessions-query";
 import { getOpenCashSessionQueryKey } from "./use-open-cash-session-query";
 
 type AddCashMovementVariables = {
@@ -29,6 +30,9 @@ export function useAddCashMovementMutation(organizationId: OrganizationId) {
       Promise.all([
         queryClient.invalidateQueries({
           queryKey: getOpenCashSessionQueryKey(organizationId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: getCashSessionsQueryKeyPrefix(organizationId),
         }),
         invalidateFinance(),
       ]),

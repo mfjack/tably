@@ -28,6 +28,7 @@ export const SUBSCRIPTION_PLANS = [
 
 const ESSENTIAL_MODULES = [
   "pos",
+  "cash_register",
   "order_tabs",
   "kitchen",
   "tasks",

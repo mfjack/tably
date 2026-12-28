@@ -13,6 +13,7 @@ type PosHeaderActionsProps = {
   printerSettingsHref: string;
   isOnlineOrderingEnabled: boolean;
   kitchenHref: string | null;
+  cashRegisterHref: string | null;
   isKitchenEnabled: boolean;
   openTabsCount: number;
   canShowOrderTabs: boolean;
@@ -26,6 +27,7 @@ export function PosHeaderActions({
   printerSettingsHref,
   isOnlineOrderingEnabled,
   kitchenHref,
+  cashRegisterHref,
   isKitchenEnabled,
   openTabsCount,
   canShowOrderTabs,
@@ -39,6 +41,7 @@ export function PosHeaderActions({
       <CashRegisterPanel
         organizationId={organizationId}
         ticketBusiness={ticketBusiness}
+        historyHref={cashRegisterHref}
         onOpenRegister={onOpenRegister}
       />
       {isOnlineOrderingEnabled && (

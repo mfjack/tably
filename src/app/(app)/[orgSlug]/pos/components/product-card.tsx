@@ -17,6 +17,7 @@ type ProductCardProps = {
   onAdd: (productId: ProductId) => void;
   stockLinks?: StockLinks;
   onLongPress?: (productId: ProductId) => void;
+  isOutOfStockBlocked?: boolean;
 };
 
 function getAvailabilityLabel(
@@ -45,6 +46,7 @@ function ProductCardComponent({
   onAdd,
   stockLinks,
   onLongPress,
+  isOutOfStockBlocked = false,
 }: ProductCardProps) {
   const longPress = useLongPress(
     onLongPress ? () => onLongPress(product.id) : undefined,
@@ -55,6 +57,7 @@ function ProductCardComponent({
   const isStocked = availability.status === "available";
   const isLow = availability.status === "low";
   const isInCart = cartQuantity > 0;
+  const isDisabled = isOut && isOutOfStockBlocked;
   const availabilityLabel = getAvailabilityLabel(availability);
 
   return (
@@ -68,11 +71,14 @@ function ProductCardComponent({
           "border-primary bg-primary/5",
         isStocked && "border-emerald-500/20 bg-emerald-500/3",
         isLow && "border-amber-500/20 bg-amber-500/3",
-        isOut && "border-destructive/35 bg-destructive/6",
+        isOut && "border-destructive/50 bg-destructive/10",
+        isDisabled &&
+          "opacity-60 hover:border-destructive/50 has-[>button:active]:scale-100",
       )}
     >
       <button
         type="button"
+        disabled={isDisabled}
         aria-label={getAccessibleLabel(product, availabilityLabel)}
         onClick={() => {
           if (longPress.shouldIgnoreClick()) return;
@@ -86,7 +92,7 @@ function ProductCardComponent({
           "pointer-events-none relative flex aspect-video items-center justify-center overflow-hidden rounded-lg bg-foreground/5 text-muted-foreground/70",
           isStocked && "bg-emerald-500/5",
           isLow && "bg-amber-500/5",
-          isOut && "bg-destructive/10",
+          isOut && "bg-destructive/15",
         )}
       >
         {product.imageUrl ? (

@@ -112,6 +112,7 @@ export const checkoutSettingsSchema = z
     isOrderTabsEnabled: z.boolean(),
     isProductAddonsEnabled: z.boolean(),
     isMultipleCartsEnabled: z.boolean(),
+    allowsNegativeStock: z.boolean(),
     kitchenLateMinutes: z
       .number({ error: "Informe os minutos." })
       .int("Use minutos inteiros.")

@@ -1,10 +1,18 @@
 "use client";
 
-import { ArrowDownToLine, ArrowUpFromLine, Lock, Wallet } from "lucide-react";
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  History,
+  Lock,
+  Wallet,
+} from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { DetailsDialog } from "@/components/dialog/details-dialog";
 import { DIALOG_ACTION_BUTTON_CLASS_NAME } from "@/components/dialog/dialog-styles";
 import { Button } from "@/components/ui/button";
+import { CashMovementDialog } from "@/features/cash-register/components/cash-movement-dialog";
 import { CashSessionDetails } from "@/features/cash-register/components/cash-session-details";
 import { CloseCashRegisterDialog } from "@/features/cash-register/components/close-cash-register-dialog";
 import { useOpenCashSessionQuery } from "@/features/cash-register/hooks/use-open-cash-session-query";
@@ -12,11 +20,11 @@ import type { CashMovementKind } from "@/features/cash-register/types";
 import type { OrderTicketBusiness } from "@/features/orders/print-order-ticket";
 import type { OrganizationId } from "@/features/organizations/types";
 import { cn } from "@/lib/utils";
-import { CashMovementDialog } from "./cash-movement-dialog";
 
 type CashRegisterPanelProps = {
   organizationId: OrganizationId;
   ticketBusiness: OrderTicketBusiness;
+  historyHref: string | null;
   onOpenRegister: () => void;
 };
 
@@ -29,6 +37,7 @@ type CashDialogState =
 export function CashRegisterPanel({
   organizationId,
   ticketBusiness,
+  historyHref,
   onOpenRegister,
 }: CashRegisterPanelProps) {
   const cashSessionQuery = useOpenCashSessionQuery(organizationId);
@@ -105,6 +114,17 @@ export function CashRegisterPanel({
         }
       >
         {summary && <CashSessionDetails summary={summary} />}
+        {historyHref && (
+          <Button
+            variant="link"
+            className="mt-2 h-auto self-start p-0 text-sm"
+            nativeButton={false}
+            render={<Link href={historyHref} />}
+          >
+            <History aria-hidden />
+            Ver o histórico do caixa
+          </Button>
+        )}
       </DetailsDialog>
 
       <CashMovementDialog

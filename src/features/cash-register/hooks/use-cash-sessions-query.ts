@@ -7,6 +7,10 @@ import {
 import { organizationApiPath } from "@/lib/api/organization-api-path";
 import type { listCashSessions } from "../actions";
 
+export function getCashSessionsQueryKeyPrefix(organizationId: OrganizationId) {
+  return ["organizations", organizationId, "cash-sessions"] as const;
+}
+
 export function getCashSessionsQueryKey(
   organizationId: OrganizationId,
   startDate: string,

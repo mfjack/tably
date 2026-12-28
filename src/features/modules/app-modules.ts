@@ -132,6 +132,14 @@ const APP_MODULE_GROUPS = [
         icon: ChartColumn,
       },
       {
+        id: "cash_register",
+        label: "Caixa",
+        description:
+          "Caixa do dia, retiradas, reforços e histórico de fechamentos.",
+        path: "cash-register",
+        icon: Wallet,
+      },
+      {
         id: "documents",
         label: "Documentos",
         description:

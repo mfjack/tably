@@ -1,14 +1,19 @@
 "use client";
 
 import { format } from "date-fns";
-import { ChevronRight, Printer, Wallet } from "lucide-react";
+import { ptBR } from "date-fns/locale";
+import { ChevronRight, Printer } from "lucide-react";
 import { useState } from "react";
 import { DetailsDialog } from "@/components/dialog/details-dialog";
 import { DIALOG_ACTION_BUTTON_CLASS_NAME } from "@/components/dialog/dialog-styles";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getCashDifference } from "@/features/cash-register/cash-difference";
+import {
+  type CashDifference,
+  getCashDifference,
+} from "@/features/cash-register/cash-difference";
 import { CashSessionDetails } from "@/features/cash-register/components/cash-session-details";
 import { useCashSessionsQuery } from "@/features/cash-register/hooks/use-cash-sessions-query";
 import { printCashClosing } from "@/features/cash-register/print-cash-closing";
@@ -19,52 +24,84 @@ import type {
 import type { OrderTicketBusiness } from "@/features/orders/print-order-ticket";
 import type { OrganizationId } from "@/features/organizations/types";
 import { formatCurrency } from "@/lib/format";
+import { capitalize } from "@/lib/format-date";
 import { cn } from "@/lib/utils";
-import { ReportSection } from "./report-section";
 
-const LOADING_ROW_COUNT = 2;
+const LOADING_ROW_COUNT = 3;
 
-type CashSessionsSectionProps = {
+const DIFFERENCE_BADGE_CLASS_NAMES = {
+  balanced:
+    "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+  over: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400",
+  short: "border-destructive/30 bg-destructive/10 text-destructive",
+} as const satisfies Record<CashDifference["status"], string>;
+
+type CashSessionHistoryProps = {
   organizationId: OrganizationId;
   ticketBusiness: OrderTicketBusiness;
   startDate: string;
   endDate: string;
 };
 
+function formatSessionDay(summary: CashSessionSummary) {
+  return capitalize(
+    format(new Date(summary.openedAt), "EEE, dd/MM", { locale: ptBR }),
+  );
+}
+
 function formatSessionTime(summary: CashSessionSummary) {
   const openedAt = new Date(summary.openedAt);
-  const opened = format(openedAt, "dd/MM · HH:mm");
-  if (!summary.closedAt) return opened;
+  const opened = format(openedAt, "HH:mm");
+  if (!summary.closedAt) return `Aberto às ${opened}`;
 
   const closedAt = new Date(summary.closedAt);
   const isSameDay =
     format(openedAt, "yyyy-MM-dd") === format(closedAt, "yyyy-MM-dd");
-  return `${opened} – ${format(closedAt, isSameDay ? "HH:mm" : "dd/MM HH:mm")}`;
+  return `${opened} às ${format(closedAt, isSameDay ? "HH:mm" : "dd/MM HH:mm")}`;
+}
+
+function describeSessionPeople(summary: CashSessionSummary) {
+  return [
+    summary.openedByName ? `Aberto por ${summary.openedByName}` : null,
+    summary.closedByName ? `fechado por ${summary.closedByName}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function describeDrawer(summary: CashSessionSummary) {
+  const expected = `Esperado ${formatCurrency(summary.expectedCash)}`;
+  return summary.countedCash === null
+    ? expected
+    : `${expected} · contado ${formatCurrency(summary.countedCash)}`;
 }
 
 function CashSessionStatus({ summary }: { summary: CashSessionSummary }) {
   if (!summary.closedAt) return <Badge>Aberto</Badge>;
 
   const difference = getCashDifference(summary);
-  if (!difference || difference.status === "balanced") {
-    return <Badge variant="secondary">Bateu</Badge>;
-  }
+  if (!difference) return <Badge variant="secondary">Sem contagem</Badge>;
   return (
     <Badge
-      variant={difference.status === "short" ? "destructive" : "secondary"}
-      className="tabular-nums"
+      variant="outline"
+      className={cn(
+        "tabular-nums",
+        DIFFERENCE_BADGE_CLASS_NAMES[difference.status],
+      )}
     >
-      {difference.label} {formatCurrency(difference.amount)}
+      {difference.status === "balanced"
+        ? difference.label
+        : `${difference.label} ${formatCurrency(difference.amount)}`}
     </Badge>
   );
 }
 
-export function CashSessionsSection({
+export function CashSessionHistory({
   organizationId,
   ticketBusiness,
   startDate,
   endDate,
-}: CashSessionsSectionProps) {
+}: CashSessionHistoryProps) {
   const cashSessionsQuery = useCashSessionsQuery(
     organizationId,
     startDate,
@@ -76,24 +113,28 @@ export function CashSessionsSection({
   const selectedSession =
     sessions.find((session) => session.id === selectedSessionId) ?? null;
 
+  if (cashSessionsQuery.error) {
+    return (
+      <Alert variant="destructive">
+        <AlertDescription>{cashSessionsQuery.error.message}</AlertDescription>
+      </Alert>
+    );
+  }
+
   return (
-    <ReportSection
-      title="Caixas"
-      icon={Wallet}
-      description="Caixas abertos no período, com o recebido, o esperado e o contado na gaveta."
-    >
+    <>
       {cashSessionsQuery.isPending ? (
         <div className="flex flex-col gap-2">
           {Array.from({ length: LOADING_ROW_COUNT }, (_, rowIndex) => (
             <Skeleton
               key={`cash-session-${rowIndex.toString()}`}
-              className="h-16 rounded-xl"
+              className="h-20 rounded-xl"
             />
           ))}
         </div>
       ) : sessions.length === 0 ? (
-        <p className="py-6 text-center text-muted-foreground text-sm">
-          Nenhum caixa aberto nesse período.
+        <p className="rounded-2xl border border-dashed px-4 py-8 text-center text-muted-foreground text-sm">
+          Nenhum caixa aberto nesse mês.
         </p>
       ) : (
         <ul className="flex flex-col gap-2">
@@ -101,25 +142,33 @@ export function CashSessionsSection({
             <li key={session.id}>
               <button
                 type="button"
-                className="flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition-colors hover:bg-muted/50"
+                className="flex w-full items-center gap-3 rounded-xl border bg-card px-4 py-3 text-left transition-colors hover:bg-muted/50"
                 onClick={() => setSelectedSessionId(session.id)}
               >
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <span className="font-medium text-sm tabular-nums">
-                    {formatSessionTime(session)}
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="flex flex-wrap items-baseline gap-x-2 font-medium text-sm tabular-nums">
+                    {formatSessionDay(session)}
+                    <span className="font-normal text-muted-foreground text-xs">
+                      {formatSessionTime(session)}
+                    </span>
                   </span>
-                  <span className="truncate text-muted-foreground text-xs">
+                  <span className="truncate text-muted-foreground text-xs tabular-nums">
                     {session.orderCount}{" "}
-                    {session.orderCount === 1 ? "venda" : "vendas"}
-                    {session.closedByName
-                      ? ` · fechado por ${session.closedByName}`
-                      : ""}
+                    {session.orderCount === 1 ? "venda" : "vendas"} ·{" "}
+                    {describeDrawer(session)}
                   </span>
+                  {describeSessionPeople(session) && (
+                    <span className="truncate text-muted-foreground text-xs">
+                      {describeSessionPeople(session)}
+                    </span>
+                  )}
                 </div>
-                <span className="hidden font-semibold text-sm tabular-nums sm:block">
-                  {formatCurrency(session.receivedTotal)}
-                </span>
-                <CashSessionStatus summary={session} />
+                <div className="flex shrink-0 flex-col items-end gap-1">
+                  <span className="font-semibold text-sm tabular-nums">
+                    {formatCurrency(session.receivedTotal)}
+                  </span>
+                  <CashSessionStatus summary={session} />
+                </div>
                 <ChevronRight
                   aria-hidden
                   className="size-4 shrink-0 text-muted-foreground"
@@ -133,7 +182,11 @@ export function CashSessionsSection({
       <DetailsDialog
         isOpen={selectedSession !== null}
         onOpenChange={(isOpen) => !isOpen && setSelectedSessionId(null)}
-        title="Caixa"
+        title={
+          selectedSession
+            ? `Caixa · ${formatSessionDay(selectedSession)}`
+            : "Caixa"
+        }
         footer={
           <>
             <Button
@@ -162,6 +215,6 @@ export function CashSessionsSection({
       >
         {selectedSession && <CashSessionDetails summary={selectedSession} />}
       </DetailsDialog>
-    </ReportSection>
+    </>
   );
 }

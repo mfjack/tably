@@ -8,12 +8,14 @@ import {
 type MonthNavigatorProps = {
   monthKey: string;
   minMonthKey?: string;
+  maxMonthKey?: string;
   onChange: (monthKey: string) => void;
 };
 
 export function MonthNavigator({
   monthKey,
   minMonthKey,
+  maxMonthKey,
   onChange,
 }: MonthNavigatorProps) {
   return (
@@ -34,6 +36,7 @@ export function MonthNavigator({
         variant="ghost"
         size="icon-sm"
         aria-label="Próximo mês"
+        disabled={maxMonthKey !== undefined && monthKey >= maxMonthKey}
         onClick={() => onChange(shiftMonthKey(monthKey, 1))}
       >
         <ChevronRight aria-hidden />

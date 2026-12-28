@@ -63,6 +63,14 @@ export default async function PosPage({ params }: PageProps<"/[orgSlug]/pos">) {
                 )
               : null,
         }}
+        cashRegisterHref={
+          accessibleModuleIds.includes("cash_register")
+            ? buildOrganizationPath(
+                organization.slug,
+                getAppModule("cash_register").path,
+              )
+            : null
+        }
         kitchenHref={
           accessibleModuleIds.includes("kitchen")
             ? buildOrganizationPath(

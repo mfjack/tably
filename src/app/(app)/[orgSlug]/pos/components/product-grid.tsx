@@ -23,6 +23,7 @@ type ProductGridProps = {
   onAdd: (productId: ProductId) => void;
   stockLinks?: StockLinks;
   onLongPress?: (productId: ProductId) => void;
+  isOutOfStockBlocked?: boolean;
 };
 
 export function ProductGrid({
@@ -31,6 +32,7 @@ export function ProductGrid({
   onAdd,
   stockLinks,
   onLongPress,
+  isOutOfStockBlocked,
 }: ProductGridProps) {
   if (isLoading) {
     return (
@@ -71,6 +73,7 @@ export function ProductGrid({
           onAdd={onAdd}
           stockLinks={stockLinks}
           onLongPress={onLongPress}
+          isOutOfStockBlocked={isOutOfStockBlocked}
         />
       ))}
     </div>

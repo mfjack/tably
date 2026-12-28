@@ -2107,6 +2107,7 @@ export type Database = {
         Row: {
           accepted_payment_methods: Database["public"]["Enums"]["payment_method"][]
           address: string | null
+          allows_negative_stock: boolean
           balance_started_at: string | null
           cielo_merchant_id: string | null
           created_at: string
@@ -2157,6 +2158,7 @@ export type Database = {
         Insert: {
           accepted_payment_methods?: Database["public"]["Enums"]["payment_method"][]
           address?: string | null
+          allows_negative_stock?: boolean
           balance_started_at?: string | null
           cielo_merchant_id?: string | null
           created_at?: string
@@ -2204,6 +2206,7 @@ export type Database = {
         Update: {
           accepted_payment_methods?: Database["public"]["Enums"]["payment_method"][]
           address?: string | null
+          allows_negative_stock?: boolean
           balance_started_at?: string | null
           cielo_merchant_id?: string | null
           created_at?: string
@@ -4152,6 +4155,7 @@ export type Database = {
         Returns: {
           accepted_payment_methods: Database["public"]["Enums"]["payment_method"][]
           address: string | null
+          allows_negative_stock: boolean
           balance_started_at: string | null
           cielo_merchant_id: string | null
           created_at: string
@@ -4975,6 +4979,7 @@ export type Database = {
         | "dashboard"
         | "loyalty"
         | "documents"
+        | "cash_register"
       billing_cycle: "monthly" | "yearly"
       cash_movement_kind: "withdrawal" | "supply"
       document_kind:
@@ -5236,6 +5241,7 @@ export const Constants = {
         "dashboard",
         "loyalty",
         "documents",
+        "cash_register",
       ],
       billing_cycle: ["monthly", "yearly"],
       cash_movement_kind: ["withdrawal", "supply"],

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ItemNoteDialog } from "@/components/item-note-dialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { OpenCashRegisterDialog } from "@/features/cash-register/components/open-cash-register-dialog";
 import { useOpenCashSessionQuery } from "@/features/cash-register/hooks/use-open-cash-session-query";
 import { buildCategoryOrder } from "@/features/categories/category-order";
 import type { OrderSummaryData } from "@/features/orders/components/order-summary";
@@ -58,7 +59,6 @@ import {
   GroupOrdersDialog,
 } from "./group-orders-dialog";
 import { MobileCartSheet } from "./mobile-cart-sheet";
-import { OpenCashRegisterDialog } from "./open-cash-register-dialog";
 import { PosHeaderActions } from "./pos-header-actions";
 import { PosHeaderDescription } from "./pos-header-description";
 import { PosOrderTabsSheet } from "./pos-order-tabs-sheet";
@@ -78,6 +78,7 @@ type PosViewProps = {
   isOnlineOrderingEnabled: boolean;
   canOpenOrderTabs: boolean;
   kitchenHref: string | null;
+  cashRegisterHref: string | null;
   printerSettingsHref: string;
   isKitchenEnabled: boolean;
   stockLinks: StockLinks;
@@ -103,6 +104,7 @@ export function PosView({
   isOnlineOrderingEnabled,
   canOpenOrderTabs,
   kitchenHref,
+  cashRegisterHref,
   printerSettingsHref,
   isKitchenEnabled,
   stockLinks,
@@ -204,6 +206,17 @@ export function PosView({
         return;
       }
       if (
+        product &&
+        !checkoutSettings.allowsNegativeStock &&
+        product.availability.status === "out"
+      ) {
+        toast.error(`${product.name} está sem estoque.`, {
+          description:
+            "Para vender mesmo assim, ligue Vender sem estoque em Configurações.",
+        });
+        return;
+      }
+      if (
         checkoutSettings.isProductAddonsEnabled &&
         product?.addons.some((addon) => addon.isActive)
       ) {
@@ -214,6 +227,7 @@ export function PosView({
     },
     [
       addProductToCart,
+      checkoutSettings.allowsNegativeStock,
       checkoutSettings.isProductAddonsEnabled,
       organizationId,
       posProducts,
@@ -399,6 +413,7 @@ export function PosView({
               printerSettingsHref={printerSettingsHref}
               isOnlineOrderingEnabled={isOnlineOrderingEnabled}
               kitchenHref={kitchenHref}
+              cashRegisterHref={cashRegisterHref}
               isKitchenEnabled={isKitchenEnabled}
               openTabsCount={openTabsCount}
               canShowOrderTabs={canUseOrderTabs}
@@ -451,6 +466,7 @@ export function PosView({
                   isLoading={isLoading || !isCartHydrated}
                   onAdd={handleAddProduct}
                   stockLinks={stockLinks}
+                  isOutOfStockBlocked={!checkoutSettings.allowsNegativeStock}
                   onLongPress={
                     canOrganizeProducts
                       ? productFilter.startOrganizingFromProduct

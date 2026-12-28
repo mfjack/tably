@@ -3,6 +3,7 @@ import type { OrganizationId } from "@/features/organizations/types";
 import { unwrapActionResult } from "@/lib/action-result";
 import { closeCashSession } from "../actions";
 import type { CloseCashSessionInput } from "../schemas";
+import { getCashSessionsQueryKeyPrefix } from "./use-cash-sessions-query";
 import { getOpenCashSessionQueryKey } from "./use-open-cash-session-query";
 
 export function getCloseCashRegisterMutationKey(
@@ -20,8 +21,13 @@ export function useCloseCashRegisterMutation(organizationId: OrganizationId) {
       unwrapActionResult(await closeCashSession(organizationId, input)),
     networkMode: "online",
     onSettled: () =>
-      queryClient.invalidateQueries({
-        queryKey: getOpenCashSessionQueryKey(organizationId),
-      }),
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: getOpenCashSessionQueryKey(organizationId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: getCashSessionsQueryKeyPrefix(organizationId),
+        }),
+      ]),
   });
 }

@@ -116,6 +116,37 @@ export async function getOpenCashSession(
     : actionFailure("Não foi possível carregar o caixa.");
 }
 
+export type LastClosingCash = {
+  amount: number;
+  closedAt: string;
+};
+
+async function findLastClosingCash(
+  organizationId: OrganizationId,
+): Promise<LastClosingCash | null> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("cash_sessions")
+    .select("counted_cash, expected_cash, closed_at")
+    .eq("organization_id", organizationId)
+    .not("closed_at", "is", null)
+    .order("closed_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!data?.closed_at) return null;
+  const amount = data.counted_cash ?? data.expected_cash;
+  return amount === null ? null : { amount, closedAt: data.closed_at };
+}
+
+export async function getLastClosingCash(
+  organizationId: OrganizationId,
+): Promise<ActionResult<LastClosingCash | null>> {
+  if (!(await hasAnyModuleAccess(organizationId, ["pos", "order_tabs"]))) {
+    return actionFailure(MODULE_ACCESS_DENIED_MESSAGE);
+  }
+  return actionSuccess(await findLastClosingCash(organizationId));
+}
+
 export async function openCashSession(
   organizationId: OrganizationId,
   input: OpenCashSessionInput,
@@ -126,10 +157,14 @@ export async function openCashSession(
   const parsedInput = openCashSessionSchema.safeParse(input);
   if (!parsedInput.success) return actionFailure(INVALID_FORM_MESSAGE);
 
+  const openingAmount =
+    parsedInput.data.openingAmount ??
+    (await findLastClosingCash(organizationId))?.amount ??
+    0;
   const supabase = await createClient();
   const { error } = await supabase.rpc("open_cash_session", {
     p_organization_id: organizationId,
-    p_opening_amount: parsedInput.data.openingAmount ?? 0,
+    p_opening_amount: openingAmount,
   });
 
   if (error) {
@@ -203,7 +238,7 @@ export async function listCashSessions(
   startDate: string,
   endDate: string,
 ): Promise<ActionResult<CashSessionSummary[]>> {
-  if (!(await hasModuleAccess(organizationId, "sales_report"))) {
+  if (!(await hasModuleAccess(organizationId, "cash_register"))) {
     return actionFailure(MODULE_ACCESS_DENIED_MESSAGE);
   }
   if (

@@ -37,6 +37,7 @@ function toFormValues({
     isOrderTabsEnabled: checkout.isOrderTabsEnabled,
     isProductAddonsEnabled: checkout.isProductAddonsEnabled,
     isMultipleCartsEnabled: checkout.isMultipleCartsEnabled,
+    allowsNegativeStock: checkout.allowsNegativeStock,
     kitchenLateMinutes,
     isCustomerAccountPaymentEnabled: checkout.isCustomerAccountPaymentEnabled,
     acceptedPaymentMethods: checkout.acceptedPaymentMethods.filter(
@@ -140,6 +141,12 @@ export function CheckoutSettingsForm({
           name="isMultipleCartsEnabled"
           label="Pedidos juntos"
           description="Mostra o botão Junto com no PDV para montar o pedido de cada pessoa na sua aba."
+        />
+        <SwitchField
+          control={form.control}
+          name="allowsNegativeStock"
+          label="Vender sem estoque"
+          description="Deixa vender mesmo quando o estoque acabou, e a quantidade fica negativa. Desligado, o produto esgotado não pode ser adicionado no PDV."
         />
         {isKitchenEnabled && (
           <NumberField

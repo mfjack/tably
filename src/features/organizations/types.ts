@@ -49,6 +49,7 @@ export type OrganizationCheckoutSettings = {
   isOrderTabsEnabled: boolean;
   isProductAddonsEnabled: boolean;
   isMultipleCartsEnabled: boolean;
+  allowsNegativeStock: boolean;
   isCustomerAccountPaymentEnabled: boolean;
   isTableServiceEnabled: boolean;
   isCancelPinEnabled: boolean;
