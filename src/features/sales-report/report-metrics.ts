@@ -97,17 +97,10 @@ function sumReceipts(
 
 export const OFF_REVENUE_METHODS: readonly PaymentMethod[] = [
   "customer_account",
-  "cash",
 ];
 
 export function isCountedInRevenue(method: PaymentMethod): boolean {
   return !OFF_REVENUE_METHODS.includes(method);
-}
-
-export function getCashRevenue(report: SalesReport): number {
-  return [...report.byPaymentMethod, ...report.accountReceipts]
-    .filter((payment) => payment.method === "cash")
-    .reduce((total, payment) => total + payment.revenue, 0);
 }
 
 export function getCostShare(cost: number, revenue: number): number | null {

@@ -30,7 +30,6 @@ import {
   formatReportPeriod,
   getAverageTicket,
   getBestSellers,
-  getCashRevenue,
   getChange,
   getCostShare,
   getGrossProfit,
@@ -110,7 +109,6 @@ function SalesReportContent({
 }: SalesReportContentProps) {
   const { summary, previousSummary, canceled } = report;
   const costShare = getCostShare(summary.cost, summary.revenue);
-  const cashRevenue = getCashRevenue(report);
 
   if (summary.orderCount === 0) {
     return (
@@ -140,11 +138,7 @@ function SalesReportContent({
           label="Faturamento"
           value={formatCurrency(summary.revenue)}
           change={getChange(summary.revenue, previousSummary.revenue)}
-          detail={
-            cashRevenue > 0
-              ? `Sem os ${formatCurrency(cashRevenue)} em dinheiro`
-              : `${summary.itemCount} ${summary.itemCount === 1 ? "item vendido" : "itens vendidos"}`
-          }
+          detail={`${summary.itemCount} ${summary.itemCount === 1 ? "item vendido" : "itens vendidos"}`}
         />
         {report.pendingReceivables && (
           <KpiCard

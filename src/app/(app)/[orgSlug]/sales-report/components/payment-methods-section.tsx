@@ -56,9 +56,6 @@ function describePaymentMethod(
   if (method === "customer_account") {
     return `${formatOrderCount(orderCount)} · a receber`;
   }
-  if (method === "cash") {
-    return `${formatOrderCount(orderCount)} · fora do faturamento`;
-  }
   return `${formatOrderCount(orderCount)} · ${formatPercent(share)}`;
 }
 
