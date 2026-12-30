@@ -1,6 +1,13 @@
 "use client";
 
-import { addDays, format, parseISO } from "date-fns";
+import {
+  addWeeks,
+  endOfWeek,
+  format,
+  isSameDay,
+  parseISO,
+  startOfWeek,
+} from "date-fns";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { SearchInput } from "@/components/search-input";
@@ -32,36 +39,61 @@ type FinanceOverviewProps = {
   onUpdateBalance: () => void;
 };
 
-const DAYS_IN_WEEK = 7;
-const ENTRY_GROUP_IDS = ["overdue", "this-week", "later"] as const;
+const WEEK_STARTS_ON_MONDAY = { weekStartsOn: 1 } as const;
+const WEEK_DAY_FORMAT = "dd/MM";
+const OVERDUE_GROUP_ID = "overdue";
 
-type EntryGroupId = (typeof ENTRY_GROUP_IDS)[number];
+type EntryGroupData = {
+  id: string;
+  title: string;
+  isAlert: boolean;
+  entries: FinancialEntry[];
+};
 
-const ENTRY_GROUP_TITLES = {
-  overdue: "Atrasadas",
-  "this-week": "Vencem nos próximos 7 dias",
-  later: "Mais pra frente",
-} as const satisfies Record<EntryGroupId, string>;
+function getWeekStartKey(dateKey: string) {
+  return format(
+    startOfWeek(parseISO(dateKey), WEEK_STARTS_ON_MONDAY),
+    "yyyy-MM-dd",
+  );
+}
+
+function getWeekTitle(weekStartKey: string, today: string) {
+  const weekStart = parseISO(weekStartKey);
+  const range = `${format(weekStart, WEEK_DAY_FORMAT)} a ${format(endOfWeek(weekStart, WEEK_STARTS_ON_MONDAY), WEEK_DAY_FORMAT)}`;
+  const currentWeekStart = parseISO(getWeekStartKey(today));
+  if (isSameDay(weekStart, currentWeekStart)) return `Esta semana · ${range}`;
+  if (isSameDay(weekStart, addWeeks(currentWeekStart, 1))) {
+    return `Próxima semana · ${range}`;
+  }
+  return `Semana de ${range}`;
+}
 
 function describeTotals(totals: EntryTotals, emptyLabel: string) {
   if (totals.count === 0) return emptyLabel;
   return `${totals.count} ${totals.count === 1 ? "conta" : "contas"}`;
 }
 
-function getEntryGroupId(entry: FinancialEntry, today: string): EntryGroupId {
-  if (entry.dueDate < today) return "overdue";
-  const weekEnd = format(
-    addDays(parseISO(today), DAYS_IN_WEEK - 1),
-    "yyyy-MM-dd",
-  );
-  return entry.dueDate <= weekEnd ? "this-week" : "later";
-}
-
-function groupOpenEntries(entries: readonly FinancialEntry[], today: string) {
-  return ENTRY_GROUP_IDS.map((id) => ({
-    id,
-    entries: entries.filter((entry) => getEntryGroupId(entry, today) === id),
-  })).filter((group) => group.entries.length > 0);
+function groupOpenEntries(
+  entries: readonly FinancialEntry[],
+  today: string,
+): EntryGroupData[] {
+  const groups = new Map<string, EntryGroupData>();
+  for (const entry of entries) {
+    const isOverdue = entry.dueDate < today;
+    const id = isOverdue ? OVERDUE_GROUP_ID : getWeekStartKey(entry.dueDate);
+    const group = groups.get(id) ?? {
+      id,
+      title: isOverdue ? "Atrasadas" : getWeekTitle(id, today),
+      isAlert: isOverdue,
+      entries: [],
+    };
+    group.entries.push(entry);
+    groups.set(id, group);
+  }
+  return [...groups.values()].sort((first, second) => {
+    if (first.isAlert !== second.isAlert) return first.isAlert ? -1 : 1;
+    return first.id.localeCompare(second.id);
+  });
 }
 
 function matchesSearch(entry: FinancialEntry, normalizedSearch: string) {
@@ -246,9 +278,9 @@ export function FinanceOverview({
           openGroups.map((group) => (
             <EntryGroup
               key={group.id}
-              title={ENTRY_GROUP_TITLES[group.id]}
+              title={group.title}
               entries={group.entries}
-              isAlert={group.id === "overdue"}
+              isAlert={group.isAlert}
               {...entryListProps}
             />
           ))
