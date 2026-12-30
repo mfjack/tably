@@ -21,9 +21,23 @@ import {
 } from "@/features/employees/schemas";
 import type { WorkSchedule } from "@/features/employees/types";
 import type { OrganizationId } from "@/features/organizations/types";
+import { formatMinutes } from "@/features/time-clock/time-utils";
+import { getScheduleDayMinutes } from "@/features/time-clock/timesheet";
 import { getWeekdayLabel, ISO_WEEKDAYS } from "@/lib/weekdays";
 
 type WorkScheduleDayInput = WorkScheduleInput["days"][number];
+
+function getWorkdayMinutes(day: WorkScheduleDayInput | undefined): number {
+  if (!day?.isWorkday || !day.startTime || !day.endTime) return 0;
+  const hasBreak = Boolean(day.breakStartTime && day.breakEndTime);
+  const minutes = getScheduleDayMinutes({
+    startTime: day.startTime,
+    endTime: day.endTime,
+    breakStartTime: hasBreak ? day.breakStartTime : null,
+    breakEndTime: hasBreak ? day.breakEndTime : null,
+  });
+  return Math.max(minutes, 0);
+}
 
 function createEmptyDays(): WorkScheduleDayInput[] {
   return ISO_WEEKDAYS.map((weekday) => ({
@@ -86,6 +100,10 @@ export function WorkScheduleFormDialog({
   const days = useWatch({ control: form.control, name: "days" });
   const isEditing = schedule !== undefined;
   const daysError = form.formState.errors.days?.root?.message;
+  const weeklyMinutes = days.reduce(
+    (total, day) => total + getWorkdayMinutes(day),
+    0,
+  );
 
   useEffect(() => {
     if (!isOpen) return;
@@ -173,7 +191,15 @@ export function WorkScheduleFormDialog({
 
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
-            <p className="font-medium text-sm">Horários</p>
+            <p className="font-medium text-sm">
+              Horários
+              {weeklyMinutes > 0 && (
+                <span className="font-normal text-muted-foreground">
+                  {" "}
+                  · {formatMinutes(weeklyMinutes)} na semana
+                </span>
+              )}
+            </p>
             <Button
               type="button"
               variant="ghost"
@@ -187,11 +213,12 @@ export function WorkScheduleFormDialog({
           <ul className="flex flex-col gap-2">
             {ISO_WEEKDAYS.map((weekday, index) => {
               const isWorkday = days[index]?.isWorkday ?? false;
+              const workdayMinutes = getWorkdayMinutes(days[index]);
               const switchId = `${switchIdPrefix}-${weekday}`;
               return (
                 <li
                   key={weekday}
-                  className="grid gap-2 rounded-lg border p-3 md:grid-cols-[8rem_repeat(4,1fr)] md:items-end"
+                  className="grid gap-2 rounded-lg border p-3 md:grid-cols-[10rem_repeat(4,1fr)] md:items-end"
                 >
                   <Controller
                     control={form.control}
@@ -203,9 +230,16 @@ export function WorkScheduleFormDialog({
                           checked={field.value}
                           onCheckedChange={field.onChange}
                         />
-                        <Label htmlFor={switchId}>
-                          {getWeekdayLabel(weekday)}
-                        </Label>
+                        <div className="flex flex-col">
+                          <Label htmlFor={switchId}>
+                            {getWeekdayLabel(weekday)}
+                          </Label>
+                          {workdayMinutes > 0 && (
+                            <span className="text-muted-foreground text-xs tabular-nums">
+                              {formatMinutes(workdayMinutes)} de trabalho
+                            </span>
+                          )}
+                        </div>
                       </div>
                     )}
                   />

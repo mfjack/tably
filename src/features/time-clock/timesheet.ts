@@ -113,7 +113,7 @@ type ScheduleWindow = {
   breakEnd: number | null;
 };
 
-function toScheduleWindow(day: WorkScheduleDay): ScheduleWindow {
+function toScheduleWindow(day: ScheduleDayTimes): ScheduleWindow {
   const start = timeToMinutes(day.startTime);
   const shiftAfterStart = (time: string) => {
     const minutes = timeToMinutes(time);
@@ -133,6 +133,17 @@ function getExpectedMinutes(window: ScheduleWindow): number {
       ? window.breakEnd - window.breakStart
       : 0;
   return window.end - window.start - breakMinutes;
+}
+
+export type ScheduleDayTimes = {
+  startTime: string;
+  endTime: string;
+  breakStartTime: string | null;
+  breakEndTime: string | null;
+};
+
+export function getScheduleDayMinutes(day: ScheduleDayTimes): number {
+  return getExpectedMinutes(toScheduleWindow(day));
 }
 
 export function getWeeklyMinutes(schedule: WorkSchedule | null): number {
