@@ -3913,6 +3913,14 @@ export type Database = {
           p_note: string
           p_organization_id: string
         }
+        Returns: string
+      }
+      add_cash_withdrawal_attachments: {
+        Args: {
+          p_attachments: Json
+          p_entry_id: string
+          p_organization_id: string
+        }
         Returns: undefined
       }
       add_manual_time_punch: {
@@ -4067,7 +4075,15 @@ export type Database = {
         Args: { p_customer_name: string; p_table_number: number }
         Returns: string
       }
+      can_attach_cash_withdrawal_document: {
+        Args: { p_entry_id: string; p_organization_id: string }
+        Returns: boolean
+      }
       can_manage_storage_folder: {
+        Args: { p_object_name: string }
+        Returns: boolean
+      }
+      can_upload_cash_withdrawal_document: {
         Args: { p_object_name: string }
         Returns: boolean
       }

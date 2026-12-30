@@ -1,6 +1,7 @@
 "use server";
 
 import * as z from "zod";
+import type { FinancialEntryId } from "@/features/finance/types";
 import {
   PAYMENT_METHOD_VALUES,
   sortByPaymentMethod,
@@ -179,7 +180,7 @@ export async function addCashMovement(
   organizationId: OrganizationId,
   kind: CashMovementKind,
   input: CashMovementInput,
-): Promise<ActionResult> {
+): Promise<ActionResult<FinancialEntryId | null>> {
   if (!(await hasAnyModuleAccess(organizationId, ["pos", "order_tabs"]))) {
     return actionFailure(MODULE_ACCESS_DENIED_MESSAGE);
   }
@@ -187,7 +188,7 @@ export async function addCashMovement(
   if (!parsedInput.success) return actionFailure(INVALID_FORM_MESSAGE);
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc("add_cash_movement", {
+  const { data, error } = await supabase.rpc("add_cash_movement", {
     p_organization_id: organizationId,
     p_kind: kind,
     p_amount: parsedInput.data.amount,
@@ -199,6 +200,37 @@ export async function addCashMovement(
       getCashRegisterErrorMessage(error, "Não foi possível registrar."),
     );
   }
+  return actionSuccess(data ? (data as FinancialEntryId) : null);
+}
+
+const withdrawalAttachmentsSchema = z
+  .array(
+    z.object({
+      path: z.string().min(1),
+      fileName: z.string().trim().min(1).max(200),
+    }),
+  )
+  .min(1);
+
+export async function addCashWithdrawalAttachments(
+  organizationId: OrganizationId,
+  entryId: FinancialEntryId,
+  attachments: readonly { path: string; fileName: string }[],
+): Promise<ActionResult> {
+  if (!(await hasAnyModuleAccess(organizationId, ["pos", "order_tabs"]))) {
+    return actionFailure(MODULE_ACCESS_DENIED_MESSAGE);
+  }
+  const parsedAttachments = withdrawalAttachmentsSchema.safeParse(attachments);
+  if (!parsedAttachments.success) return actionFailure("Arquivo inválido.");
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("add_cash_withdrawal_attachments", {
+    p_organization_id: organizationId,
+    p_entry_id: entryId,
+    p_attachments: parsedAttachments.data,
+  });
+
+  if (error) return databaseFailure("Não foi possível salvar o anexo.", error);
   return actionSuccess();
 }
 

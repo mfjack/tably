@@ -1,19 +1,22 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { type DefaultValues, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { FormDialog } from "@/components/dialog/form-dialog";
+import { FilePickerField } from "@/components/form/file-picker-field";
 import { NumberField } from "@/components/form/number-field";
 import { TextField } from "@/components/form/text-field";
 import { FieldGroup } from "@/components/ui/field";
 import { useAddCashMovementMutation } from "@/features/cash-register/hooks/use-add-cash-movement-mutation";
+import { useAddCashWithdrawalAttachmentsMutation } from "@/features/cash-register/hooks/use-add-cash-withdrawal-attachments-mutation";
 import {
   CASH_MOVEMENT_SCHEMAS,
   type CashMovementInput,
 } from "@/features/cash-register/schemas";
 import type { CashMovementKind } from "@/features/cash-register/types";
+import { MAX_FINANCIAL_DOCUMENT_SIZE_IN_MEGABYTES } from "@/features/finance/documents";
 import type { OrganizationId } from "@/features/organizations/types";
 import { formatCurrency } from "@/lib/format";
 
@@ -60,6 +63,10 @@ export function CashMovementDialog({
   onClose,
 }: CashMovementDialogProps) {
   const movementMutation = useAddCashMovementMutation(organizationId);
+  const attachmentsMutation =
+    useAddCashWithdrawalAttachmentsMutation(organizationId);
+  const [files, setFiles] = useState<File[]>([]);
+  const [fileError, setFileError] = useState<string | null>(null);
   const form = useForm<CashMovementInput>({
     resolver: zodResolver(CASH_MOVEMENT_SCHEMAS[kind ?? "withdrawal"]),
     defaultValues: EMPTY_MOVEMENT_FORM,
@@ -69,8 +76,16 @@ export function CashMovementDialog({
   const availableCash = Math.max(cashInDrawer ?? 0, 0);
 
   useEffect(() => {
-    if (kind) form.reset(EMPTY_MOVEMENT_FORM);
+    if (!kind) return;
+    form.reset(EMPTY_MOVEMENT_FORM);
+    setFiles([]);
+    setFileError(null);
   }, [kind, form]);
+
+  function handleFilesChange(selectedFiles: File[], error: string | null) {
+    setFiles(selectedFiles);
+    setFileError(error);
+  }
 
   const handleSubmit = form.handleSubmit((input) => {
     if (!kind) return;
@@ -87,9 +102,23 @@ export function CashMovementDialog({
     movementMutation.mutate(
       { kind, input },
       {
-        onSuccess: () => {
-          toast.success(texts.success);
-          onClose();
+        onSuccess: (entryId) => {
+          if (!entryId || files.length === 0) {
+            toast.success(texts.success);
+            onClose();
+            return;
+          }
+          attachmentsMutation.mutate(
+            { entryId, files },
+            {
+              onSuccess: () => toast.success(texts.success),
+              onError: (error) =>
+                toast.error(
+                  `Retirada registrada, mas o anexo não foi salvo. ${error.message}`,
+                ),
+              onSettled: onClose,
+            },
+          );
         },
         onError: (error) => toast.error(error.message),
       },
@@ -103,7 +132,7 @@ export function CashMovementDialog({
       title={texts.title}
       description={texts.description}
       submitLabel="Registrar"
-      isSubmitting={movementMutation.isPending}
+      isSubmitting={movementMutation.isPending || attachmentsMutation.isPending}
       onSubmit={handleSubmit}
     >
       <FieldGroup>
@@ -126,6 +155,18 @@ export function CashMovementDialog({
           placeholder={texts.placeholder}
           autoComplete="off"
         />
+        {isWithdrawal && (
+          <FilePickerField
+            label="Nota ou comprovante"
+            files={files}
+            error={fileError}
+            maxSizeInMegabytes={MAX_FINANCIAL_DOCUMENT_SIZE_IN_MEGABYTES}
+            isLabelVisible
+            isMultiple
+            isCompact
+            onFilesChange={handleFilesChange}
+          />
+        )}
       </FieldGroup>
     </FormDialog>
   );
